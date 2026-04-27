@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Navigator Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  /* Navigator brand colours from navigator.tech */
+  --nav-blue:#1a1aff;
+  --nav-teal:#00d4c8;
+  --nav-pink:#ff2d9b;
+  --nav-purple:#7b2fff;
+  --nav-gradient:linear-gradient(135deg,#1a1aff 0%,#7b2fff 50%,#ff2d9b 100%);
+  /* UI */
+  --bg:#06070f;--bg2:#0d0e1a;--bg3:#131525;
+  --border:rgba(255,255,255,0.07);--border-bright:rgba(255,255,255,0.14);
+  --text:#eceeff;--text-2:#8b90b8;--text-3:#454870;
+  --accent:#00d4c8;--accent-dim:rgba(0,212,200,0.1);
+  --blue:#4fa3e8;--green:#00d4c8;--amber:#f0a840;--pink:#ff2d9b;--purple:#7b2fff;--red:#f05050;
+  --font-head:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:13px;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(26,26,255,0.06) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(255,45,155,0.04) 0%,transparent 60%);pointer-events:none;z-index:0;}
+
+/* ── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px;}
+
+.app{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 32px 80px;}
+
+/* ── TOPBAR ─── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 0 18px;border-bottom:1px solid var(--border);margin-bottom:24px;gap:12px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:var(--nav-gradient);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(26,26,255,0.4);}
+.logo-icon svg{width:20px;height:20px;}
+.logo-wordmark{font-family:var(--font-head);font-size:17px;font-weight:700;letter-spacing:-0.02em;color:var(--text);}
+.logo-wordmark span{background:var(--nav-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo-sub{font-size:10px;color:var(--text-3);letter-spacing:0.1em;text-transform:uppercase;margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+/* ── BUTTONS ─── */
+.nav-btn{display:flex;align-items:center;gap:7px;padding:8px 14px;background:var(--bg3);border:1px solid var(--border-bright);border-radius:8px;font-family:var(--font-head);font-size:12px;font-weight:600;color:var(--text);cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.nav-btn:hover{border-color:var(--accent);}
+.nav-btn.tih-btn{border-color:rgba(0,212,200,0.3);background:rgba(0,212,200,0.06);}
+.nav-btn.tih-btn.active{border-color:var(--accent);background:var(--accent);color:#06070f;}
+.nav-btn.geo-btn{border-color:rgba(123,47,255,0.3);background:rgba(123,47,255,0.06);min-width:140px;}
+.nav-btn.geo-btn.active{border-color:var(--purple);background:var(--purple);color:#fff;}
+.nav-btn.airline-btn{min-width:180px;}
+.s-name{flex:1;text-align:left;}
+.s-chevron{color:var(--text-3);font-size:10px;transition:transform 0.2s;}
+.nav-btn.open .s-chevron{transform:rotate(180deg);}
+.run-btn{display:flex;align-items:center;gap:7px;padding:9px 18px;background:var(--nav-gradient);border:none;border-radius:8px;font-family:var(--font-head);font-size:12px;font-weight:700;color:#fff;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 16px rgba(26,26,255,0.3);}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(26,26,255,0.4);}
+.run-btn:active{transform:scale(0.98);}
+.run-btn.loading{opacity:0.6;pointer-events:none;}
+
+/* ── SIGNAL TOGGLE ─── */
+#audienceTypeToggle{display:none;flex-direction:column;gap:3px;}
+.toggle-label{font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;padding-left:2px;}
+.toggle-wrap{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:2px;border:1px solid var(--border-bright);}
+.toggle-btn{padding:6px 13px;font-size:11px;font-family:var(--font-head);font-weight:600;border-radius:6px;border:none;background:transparent;color:var(--text-3);cursor:pointer;transition:all 0.18s;white-space:nowrap;}
+.toggle-btn.active-url{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.4);}
+.toggle-btn.active-event{background:var(--nav-gradient);color:#fff;box-shadow:0 2px 8px rgba(26,26,255,0.4);}
+
+/* ── DROPDOWN ─── */
+.selector-wrap{position:relative;}
+.dropdown{position:absolute;top:calc(100%+6px);left:0;width:300px;background:var(--bg2);border:1px solid var(--border-bright);border-radius:12px;overflow:hidden;z-index:200;display:none;box-shadow:0 20px 60px rgba(0,0,0,0.7);max-height:480px;overflow-y:auto;}
+.dropdown.open{display:block;}
+.dd-search{padding:10px 12px;border-bottom:1px solid var(--border);}
+.dd-search input{width:100%;background:var(--bg3);border:1px solid var(--border-bright);border-radius:6px;padding:7px 10px;color:var(--text);font-family:var(--font-body);font-size:12px;outline:none;}
+.dd-search input:focus{border-color:var(--accent);}
+.dd-group-label{padding:8px 14px 4px;font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;background:var(--bg3);}
+.dd-option{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;transition:background 0.1s;border-bottom:1px solid var(--border);}
+.dd-option:last-child{border-bottom:none;}
+.dd-option:hover{background:rgba(255,255,255,0.04);}
+.dd-option.active{background:var(--accent-dim);}
+.dd-emoji{font-size:15px;width:20px;text-align:center;}
+.dd-info{flex:1;}
+.dd-name{font-family:var(--font-head);font-size:12px;font-weight:600;}
+.dd-code{font-size:10px;color:var(--text-3);}
+.dd-check{color:var(--accent);font-size:11px;display:none;}
+.dd-option.active .dd-check{display:block;}
+.dd-add{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;color:var(--accent);font-size:12px;transition:background 0.1s;border-top:1px solid var(--border);}
+.dd-add:hover{background:var(--accent-dim);}
+
+/* ── STATUS STRIP ─── */
+.status-strip{height:24px;display:flex;align-items:center;margin-bottom:18px;font-size:11px;color:var(--text-3);gap:7px;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--text-3);flex-shrink:0;}
+.status-strip.ok .status-dot{background:var(--green);box-shadow:0 0 6px var(--green);}
+.status-strip.ok{color:var(--green);}
+.status-strip.err .status-dot{background:var(--red);}
+.status-strip.err{color:var(--red);}
+
+
+
+/* ── GEO BANNER ─── */
+.geo-banner{display:none;margin-bottom:16px;padding:11px 16px;background:rgba(123,47,255,0.08);border:1px solid rgba(123,47,255,0.2);border-radius:10px;align-items:center;gap:12px;flex-wrap:wrap;}
+.geo-banner.visible{display:flex;}
+.geo-clear{font-size:11px;color:var(--text-3);cursor:pointer;padding:3px 9px;border:1px solid var(--border-bright);border-radius:6px;}
+.geo-clear:hover{border-color:var(--purple);color:var(--purple);}
+
+/* ── TIH HOME ─── */
+.tih-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:16px;}
+.tih-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap;}
+.tih-title{font-family:var(--font-head);font-size:18px;font-weight:700;}
+.tih-title span{background:var(--nav-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tih-sub{font-size:11px;color:var(--text-3);margin-top:3px;line-height:1.5;}
+.tih-stats{display:flex;gap:20px;flex-wrap:wrap;flex-shrink:0;}
+.tih-stat{text-align:right;}
+.tih-stat-val{font-family:var(--font-head);font-size:22px;font-weight:700;line-height:1;}
+.tih-stat-lbl{font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.08em;margin-top:2px;}
+
+/* ── CATEGORY ROWS ─── */
+.cat-rows{display:flex;flex-direction:column;gap:8px;}
+.cat-row{display:flex;align-items:stretch;background:var(--bg3);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:all 0.18s;position:relative;}
+.cat-row::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cat-color,var(--accent));}
+.cat-row:hover{border-color:var(--border-bright);transform:translateX(2px);}
+.cat-row.active{border-color:var(--cat-color,var(--accent));background:rgba(255,255,255,0.02);}
+.cat-label{display:flex;align-items:center;gap:9px;padding:14px 16px 14px 20px;min-width:150px;border-right:1px solid var(--border);}
+.cat-icon{font-size:20px;line-height:1;flex-shrink:0;}
+.cat-name{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--text);}
+.cat-mau-block{padding:14px 18px;min-width:110px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;flex-shrink:0;}
+.cat-mau{font-family:var(--font-head);font-size:21px;font-weight:700;line-height:1;}
+.cat-mau-label{font-size:10px;color:var(--text-3);margin-top:3px;text-transform:uppercase;letter-spacing:0.06em;}
+.cat-brands{display:flex;flex:1;overflow:hidden;}
+.cat-brand-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;flex:1;border-right:1px solid var(--border);min-width:0;gap:6px;}
+.cat-brand-item:last-child{border-right:none;}
+.cat-brand-left{min-width:0;flex:1;}
+.cat-brand-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cat-brand-vol{font-size:9px;padding:1px 5px;border-radius:3px;text-transform:uppercase;letter-spacing:0.04em;margin-top:2px;display:inline-block;}
+.cat-brand-mau{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--text-2);white-space:nowrap;flex-shrink:0;}
+.cat-arrow{padding:0 14px;color:var(--text-3);font-size:16px;display:flex;align-items:center;flex-shrink:0;}
+.cat-empty{padding:14px 16px;color:var(--text-3);font-size:11px;display:flex;align-items:center;flex:1;}
+
+/* ── SEGMENT DRILL-DOWN ─── */
+.seg-drill{display:none;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;}
+.seg-drill-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.seg-drill-title{font-family:var(--font-head);font-size:14px;font-weight:700;}
+.seg-drill-actions{display:flex;align-items:center;gap:8px;}
+.seg-badge{font-size:10px;padding:3px 9px;background:var(--accent-dim);color:var(--accent);border-radius:20px;letter-spacing:0.06em;text-transform:uppercase;}
+.close-btn{background:transparent;border:1px solid var(--border-bright);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--text-3);cursor:pointer;transition:all 0.15s;}
+.close-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* ── TABS ─── */
+.seg-tabs{display:flex;gap:3px;background:var(--bg3);border-radius:8px;padding:3px;border:1px solid var(--border);margin-bottom:16px;flex-wrap:wrap;}
+.seg-tab{padding:6px 12px;font-size:11px;font-family:var(--font-head);font-weight:600;border-radius:5px;border:none;background:transparent;color:var(--text-3);cursor:pointer;transition:all 0.15s;text-transform:uppercase;letter-spacing:0.06em;}
+.seg-tab:hover{color:var(--text-2);}
+.seg-tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+.seg-panel{display:none;}
+.seg-panel.active{display:block;}
+
+/* ── SUBCATEGORY CARDS ─── */
+.subcat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.subcat-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;transition:all 0.18s;}
+.subcat-card:hover{border-color:var(--border-bright);transform:translateY(-1px);}
+.subcat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--sub-color,var(--accent));}
+.sc-icon{font-size:20px;margin-bottom:7px;}
+.sc-name{font-family:var(--font-head);font-size:13px;font-weight:700;margin-bottom:3px;}
+.sc-desc{font-size:10px;color:var(--text-3);margin-bottom:8px;line-height:1.4;}
+.sc-mau{font-family:var(--font-head);font-size:20px;font-weight:700;color:var(--sub-color,var(--accent));}
+.sc-daily{font-size:10px;color:var(--text-3);margin-top:2px;}
+.sc-badge{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;text-transform:uppercase;margin-top:5px;}
+.section-divider{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;padding:8px 0;border-bottom:1px solid var(--border);margin-bottom:12px;font-weight:600;}
+
+/* ── TABLES ─── */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;text-align:left;padding:0 8px 10px;border-bottom:1px solid var(--border);font-weight:500;}
+.data-table td{padding:9px 8px;border-bottom:1px solid var(--border);font-size:12px;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(255,255,255,0.02);}
+.vol-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;text-transform:uppercase;}
+.vol-high{background:rgba(0,212,200,0.12);color:var(--green);}
+.vol-mid{background:rgba(79,163,232,0.12);color:var(--blue);}
+.vol-low{background:rgba(124,129,144,0.1);color:var(--text-3);}
+.vol-pop{background:rgba(0,212,200,0.12);color:var(--green);}
+
+/* ── GEO TABLE ─── */
+.geo-bar-wrap{width:80px;height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+.geo-bar{height:100%;border-radius:3px;transition:width 0.4s;}
+
+/* ── PREMIUM SIGNALS ─── */
+.premium-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.premium-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;transition:border-color 0.2s;}
+.premium-card:hover{border-color:var(--border-bright);}
+.premium-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--premium-color,var(--accent));}
+.premium-note{font-size:11px;color:var(--text-3);padding:10px 14px;background:rgba(0,212,200,0.04);border-radius:8px;border:1px solid rgba(0,212,200,0.1);margin-top:10px;line-height:1.6;}
+
+/* ── AIRLINE VIEW ─── */
+.client-strip{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding:14px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;flex-wrap:wrap;gap:10px;}
+.client-info{display:flex;align-items:center;gap:12px;}
+.client-emoji{font-size:28px;}
+.client-name{font-family:var(--font-head);font-size:18px;font-weight:700;}
+.client-meta{font-size:11px;color:var(--text-3);margin-top:2px;}
+.client-pillars{display:flex;gap:6px;flex-wrap:wrap;}
+.pillar-chip{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:1px solid var(--border-bright);font-size:10px;color:var(--text-2);}
+.pillar-chip .dot{width:5px;height:5px;border-radius:50%;}
+.metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;transition:all 0.18s;cursor:pointer;}
+.metric:hover{border-color:var(--border-bright);transform:translateY(-1px);}
+.metric::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--mc,var(--accent)),transparent);opacity:0.6;}
+.metric-icon{font-size:16px;margin-bottom:7px;}
+.metric-label{font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;}
+.metric-value{font-family:var(--font-head);font-size:22px;font-weight:700;line-height:1;}
+.metric-sub{font-size:10px;color:var(--text-3);margin-top:2px;}
+.metric-geo{font-size:9px;color:var(--purple);margin-top:3px;}
+
+/* ── STRATEGY PILLARS ─── */
+.pillars-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.pillars-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.pillars-title{font-family:var(--font-head);font-size:14px;font-weight:700;}
+.pillars-sub{font-size:11px;color:var(--text-3);margin-top:2px;}
+.pillars-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.pillar-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;transition:border-color 0.18s;}
+.pillar-card:hover{border-color:var(--border-bright);}
+.pillar-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--pc,var(--accent));}
+.pc-icon{font-size:18px;margin-bottom:7px;}
+.pc-label{font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:3px;}
+.pc-name{font-family:var(--font-head);font-size:12px;font-weight:600;margin-bottom:5px;}
+.pc-id{font-size:9px;color:var(--text-3);margin-bottom:8px;}
+.pc-mau{font-family:var(--font-head);font-size:21px;font-weight:700;line-height:1;}
+.pc-daily{font-size:10px;color:var(--text-3);margin-top:3px;}
+.pc-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;text-transform:uppercase;margin-top:5px;}
+.badge-pop{background:rgba(0,212,200,0.15);color:var(--green);}
+.badge-mid{background:rgba(79,163,232,0.15);color:var(--blue);}
+.badge-low{background:rgba(124,129,144,0.1);color:var(--text-3);}
+
+/* ── CHARTS ─── */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.card-title{font-family:var(--font-head);font-size:13px;font-weight:700;}
+.card-badge{font-size:10px;padding:3px 9px;background:var(--accent-dim);color:var(--accent);border-radius:20px;text-transform:uppercase;letter-spacing:0.06em;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-2);}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.chart-wrap{position:relative;width:100%;height:200px;}
+.chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text-3);font-size:12px;text-align:center;}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;}
+.tab{padding:4px 10px;font-size:11px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-3);cursor:pointer;transition:all 0.15s;text-transform:uppercase;letter-spacing:0.06em;font-family:var(--font-body);}
+.tab:hover{border-color:var(--border-bright);color:var(--text-2);}
+.tab.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+
+/* ── SNAP HISTORY ─── */
+.snap-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+.snap-row:last-child{border-bottom:none;}
+.snap-month{font-family:var(--font-head);font-size:13px;font-weight:600;}
+.snap-data{display:flex;gap:8px;font-size:10px;color:var(--text-3);}
+.empty-state{padding:22px 16px;text-align:center;color:var(--text-3);font-size:12px;line-height:1.8;}
+
+/* ── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border-bright);border-radius:16px;padding:26px;width:480px;max-width:95vw;}
+.modal h2{font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:6px;}
+.modal p{font-size:12px;color:var(--text-3);margin-bottom:18px;}
+.modal label{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:4px;}
+.modal input{width:100%;background:var(--bg3);border:1px solid var(--border-bright);border-radius:8px;padding:8px 11px;color:var(--text);font-family:var(--font-body);font-size:12px;margin-bottom:11px;outline:none;transition:border-color 0.2s;}
+.modal input:focus{border-color:var(--accent);}
+.modal-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;gap:8px;margin-top:4px;}
+.btn-cancel{flex:1;padding:9px;border:1px solid var(--border-bright);background:transparent;border-radius:8px;color:var(--text-2);font-family:var(--font-body);font-size:12px;cursor:pointer;}
+.btn-add{flex:2;padding:9px;border:none;background:var(--nav-gradient);border-radius:8px;color:#fff;font-family:var(--font-head);font-size:12px;font-weight:700;cursor:pointer;}
+
+  /* ── INFO TOOLTIPS ─────────────────────────────── */
+  .info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);font-size:10px;color:var(--text-3);cursor:pointer;margin-left:8px;flex-shrink:0;transition:all 0.2s;font-style:normal;font-weight:700;vertical-align:middle;}
+  .info-btn:hover{background:rgba(0,212,200,0.15);border-color:var(--accent);color:var(--accent);}
+  .info-tooltip-overlay{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);}
+  .info-tooltip-overlay.open{display:flex;}
+  .info-tooltip-box{background:var(--bg2);border:1px solid var(--border-bright);border-radius:16px;padding:28px;max-width:520px;width:90%;position:relative;box-shadow:0 24px 80px rgba(0,0,0,0.7);}
+  .info-tooltip-tag{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;padding:3px 9px;border-radius:20px;background:var(--accent-dim);color:var(--accent);margin-bottom:12px;font-weight:600;}
+  .info-tooltip-title{font-family:var(--font-head);font-size:18px;font-weight:700;margin-bottom:10px;}
+  .info-tooltip-body{font-size:13px;color:var(--text-2);line-height:1.7;}
+  .info-tooltip-body strong{color:var(--text);}
+  .info-tooltip-body .info-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+  .info-tooltip-body .info-row:last-child{border-bottom:none;}
+  .info-tooltip-body .info-label{font-family:var(--font-head);font-size:11px;font-weight:700;min-width:140px;color:var(--accent);}
+  .info-tooltip-close{position:absolute;top:16px;right:16px;background:transparent;border:1px solid var(--border-bright);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--text-3);cursor:pointer;transition:all 0.15s;}
+  .info-tooltip-close:hover{border-color:var(--red);color:var(--red);}
+
+  /* ── SEARCH INTELLIGENCE ───────────────────────────── */
+  .route-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;}
+  .route-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;transition:all 0.18s;}
+  .route-card:hover{border-color:var(--border-bright);transform:translateY(-1px);}
+  .route-label{font-family:var(--font-head);font-size:12px;font-weight:700;margin-bottom:3px;color:var(--text);}
+  .route-desc{font-size:10px;color:var(--text-3);margin-bottom:8px;line-height:1.3;}
+  .route-mau{font-family:var(--font-head);font-size:20px;font-weight:700;color:var(--accent);line-height:1;}
+  .route-daily{font-size:10px;color:var(--text-3);margin:2px 0 5px;}
+  .lead-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px;}
+  .lead-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;transition:all 0.18s;}
+  .lead-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--lead-color,var(--accent));}
+  .lead-card:hover{border-color:var(--border-bright);}
+  .lead-icon{font-size:20px;margin-bottom:6px;}
+  .lead-window{font-family:var(--font-head);font-size:11px;font-weight:700;color:var(--lead-color,var(--accent));text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px;}
+  .lead-label{font-family:var(--font-head);font-size:13px;font-weight:700;margin-bottom:3px;}
+  .lead-desc{font-size:10px;color:var(--text-3);margin-bottom:8px;}
+  .lead-mau{font-family:var(--font-head);font-size:22px;font-weight:700;line-height:1;margin-bottom:6px;}
+  .lead-bar-wrap{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;margin-bottom:4px;}
+  .lead-bar{height:100%;border-radius:2px;transition:width 0.5s;}
+  .lead-pct{font-size:10px;color:var(--text-3);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div>
+      <div style="font-family:'Inter','Helvetica Neue',Arial,sans-serif;font-size:26px;font-weight:400;color:#ffffff;letter-spacing:-0.5px;line-height:1;">navigator</div>
+      <div class="logo-sub" style="color:#ffffff;">Intelligence Dashboard</div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <!-- TIH BUTTON -->
+    <button class="nav-btn tih-btn" id="tihBtn" onclick="toggleTIH()">
+      <span>🌐</span>
+      <span class="s-name" id="tihBtnLabel">Travel Intelligence Hub</span>
+    </button>
+
+
+    <!-- GEO DROPDOWN -->
+    <div class="selector-wrap" id="geoWrap">
+      <button class="nav-btn geo-btn" id="geoBtn" onclick="toggleGeoDD()" title="Filter by geography">
+        <span id="geoFlag">🌍</span>
+        <span class="s-name" id="geoBtnLabel">Geo Breakdown</span>
+        <span class="s-chevron">▼</span>
+      </button>
+      <div class="dropdown" id="geoDropdown" style="width:240px;">
+        <div id="geoList"></div>
+      </div>
+    </div>
+
+    <!-- AIRLINE SELECTOR -->
+    <div class="selector-wrap" id="selectorWrap">
+      <button class="nav-btn airline-btn" id="selectorBtn" onclick="toggleDD()">
+        <span id="selEmoji">✈</span>
+        <span class="s-name" id="selName">Brand Level Intelligence →</span>
+        <span class="s-chevron">▼</span>
+      </button>
+      <div class="dropdown" id="dropdown">
+        <div class="dd-search"><input type="text" placeholder="Search 40 airlines..." id="ddSearch" oninput="filterDD(this.value)"></div>
+        <div id="ddList"></div>
+        <div class="dd-add" onclick="openModal()">＋ Add new airline</div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;color:var(--text-3)" id="lastRunLabel">No snapshot yet</div>
+    <button class="run-btn" id="refreshBtn" onclick="runSnapshot()">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v3M7 10v3M1 7h3M10 7h3" stroke-linecap="round"/><circle cx="7" cy="7" r="3"/></svg>
+      Refresh Dashboard
+    </button>
+    <button class="nav-btn" id="exportBtn" onclick="exportData()" style="border-color:rgba(0,212,200,0.4);background:rgba(0,212,200,0.08);color:var(--accent);" title="Export all snapshot data to XLS">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v9M3 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 11h12" stroke-linecap="round"/></svg>
+      Export XLS
+    </button>
+    <button class="nav-btn" onclick="localStorage.removeItem('nav_anthropic_key');checkApiKey();" style="border-color:rgba(255,255,255,0.1);font-size:10px;padding:6px 10px;" title="Change API Key">🔑</button>
+  </div>
+</div>
+
+<div class="status-strip" id="statusStrip"><div class="status-dot"></div><span id="statusText">Loading...</span></div>
+
+
+
+<!-- GEO BANNER -->
+<div class="geo-banner" id="geoBanner">
+  <span id="geoBannerFlag" style="font-size:22px;">🌍</span>
+  <div style="flex:1;">
+    <div id="geoBannerTitle" style="font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--purple);">All Regions</div>
+    <div id="geoBannerSub" style="font-size:11px;color:var(--text-3);margin-top:2px;"></div>
+  </div>
+  <div class="geo-clear" onclick="clearGeo()">✕ Clear filter</div>
+</div>
+
+<!-- ══════════════ TIH VIEW ══════════════ -->
+<div id="tihView" style="display:none;">
+  <div class="tih-wrap">
+    <div class="tih-header">
+      <div>
+        <div class="tih-title">🌐 <span>Travel Intelligence Hub</span><button class="info-btn" onclick="showInfo('tih')" title="What is this data?">i</button></div>
+        <div class="tih-sub">Total addressable travel market · All 19 providers · 180-day lookback · 2M+ monthly travel intenders · Auto-refreshes every Sunday at 10am EST</div>
+      </div>
+      <div class="tih-stats">
+        <div class="tih-stat"><div class="tih-stat-val" id="tih-total">—</div><div class="tih-stat-lbl">Total MAU</div></div>
+        <div class="tih-stat"><div class="tih-stat-val">19</div><div class="tih-stat-lbl">Providers</div></div>
+      </div>
+    </div>
+    <div class="cat-rows" id="categoryRows"></div>
+  </div>
+
+  <!-- SEGMENT DRILL-DOWN -->
+  <div class="seg-drill" id="segDrill">
+    <div class="seg-drill-header">
+      <div style="display:flex;align-items:center;gap:6px;"><div class="seg-drill-title" id="segDrillTitle">Flights - Detail</div><button class="info-btn" onclick="showInfo('segmentIntent')" title="What is this data?">i</button></div>
+      <div class="seg-drill-actions">
+        <div class="seg-badge" id="segDrillBadge">—</div>
+        <button class="close-btn" onclick="closeDrill()">✕ Close</button>
+      </div>
+    </div>
+    <div class="seg-tabs">
+      <button class="seg-tab active" onclick="switchSegTab(this,'brands')">🏷 Top Brands</button>
+      <button class="seg-tab" onclick="switchSegTab(this,'geo')">🌍 By Geography</button>
+      <button class="seg-tab" onclick="switchSegTab(this,'providers')">📡 By Provider</button>
+      <button class="seg-tab" onclick="switchSegTab(this,'premium')">⚡ Premium Signals</button>
+    </div>
+    <!-- BRANDS -->
+    <div class="seg-panel active" id="panel-brands">
+      <div id="subcatSection" style="display:none;">
+        <div class="section-divider" id="subcatLabel">Breakdown by Type</div>
+        <div class="subcat-grid" id="subcatGrid"></div>
+        <div class="section-divider">Platform Brands</div>
+      </div>
+      <div id="segBrandBreakdown"></div>
+    </div>
+    <!-- GEO -->
+    <div class="seg-panel" id="panel-geo">
+      <div style="font-size:10px;color:var(--text-3);text-align:right;margin-bottom:8px;">Click row to filter dashboard to that region</div>
+      <div id="geoTableContent"></div>
+    </div>
+    <!-- PROVIDERS -->
+    <div class="seg-panel" id="panel-providers">
+      <div id="segProviderBreakdown"></div>
+    </div>
+    <!-- PREMIUM -->
+    <div class="seg-panel" id="panel-premium">
+      <div id="routesSection" style="margin-bottom:16px;"></div>
+      <div id="leadTimeSection" style="margin-bottom:16px;"></div>
+      <div class="section-divider" style="display:flex;align-items:center;justify-content:space-between;">✈ Flight Search Events - event-based (higher quality)<button class="info-btn" onclick="showInfo('premiumSignals')" title="What is this data?">i</button></div>
+      <div class="premium-grid" id="premiumFlightSearch"></div>
+      <div class="section-divider">✅ Confirmed Bookers - Purchase Events (highest quality)</div>
+      <div class="premium-grid" id="premiumConfirmed"></div>
+      <div class="section-divider">💎 Premium Segments - Class, Value & Loyalty</div>
+      <div class="premium-grid" id="premiumSegments"></div>
+      <div class="premium-note">💡 <strong style="color:var(--accent)">Case-by-case use:</strong> Pull these for individual airline briefs. Confirmed Bookers = bottom of funnel. Business/First Class = premium traveller. eDreams Prime = high-frequency booker. High Value $500+ = proven spender.</div>
+    </div>
+  </div>
+
+  <!-- TIH TREND -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Travel Intelligence Hub - Trend</div>
+      <div style="display:flex;gap:6px;">
+        <button id="trendBtn180" class="tab active" onclick="switchTIHTrendView('180d',this)" style="font-size:10px;padding:3px 8px;">180-Day</button>
+        <button id="trendBtn30" class="tab" onclick="switchTIHTrendView('30d',this)" style="font-size:10px;padding:3px 8px;">30-Day In-Market</button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4fa3e8"></div>Flights</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00d4c8"></div>Hotels</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f0a840"></div>Cars</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff2d9b"></div>Cruises</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7b2fff"></div>Activities</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="tihChart"></canvas>
+      <div class="chart-empty" id="tihChartEmpty"><div style="font-size:24px;opacity:0.3;">◎</div><div>Refresh the dashboard to start building the trend</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ AIRLINE VIEW ══════════════ -->
+<div id="airlineView" style="display:none;">
+  <div class="client-strip" id="clientStrip">
+    <div class="client-info">
+      <div class="client-emoji" id="cEmoji">✈</div>
+      <div><div class="client-name" id="cName">—</div><div class="client-meta" id="cMeta">—</div></div>
+    </div>
+    <div class="client-pillars" id="cPillars"></div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric" style="--mc:#4fa3e8" onclick="drillSeg('flights')"><div class="metric-icon">✈</div><div style="display:flex;align-items:center;gap:4px;"><div class="metric-label">Flights</div><button class="info-btn" onclick="showInfo('segmentIntent')" title="What is this data?" style="width:14px;height:14px;font-size:9px;">i</button></div><div class="metric-value" id="m-flights">—</div><div class="metric-sub">All 19 providers · 180d</div><div class="metric-geo" id="mg-flights"></div></div>
+    <div class="metric" style="--mc:#00d4c8" onclick="drillSeg('hotels')"><div class="metric-icon">🏨</div><div class="metric-label">Hotels</div><div class="metric-value" id="m-hotels">—</div><div class="metric-sub">All 19 providers · 180d</div><div class="metric-geo" id="mg-hotels"></div></div>
+    <div class="metric" style="--mc:#f0a840" onclick="drillSeg('cars')"><div class="metric-icon">🚗</div><div class="metric-label">Car Rentals</div><div class="metric-value" id="m-cars">—</div><div class="metric-sub">All 19 providers · 180d</div><div class="metric-geo" id="mg-cars"></div></div>
+    <div class="metric" style="--mc:#ff2d9b" onclick="drillSeg('cruises')"><div class="metric-icon">🚢</div><div class="metric-label">Cruises</div><div class="metric-value" id="m-cruises">—</div><div class="metric-sub">All 19 providers · 180d</div><div class="metric-geo" id="mg-cruises"></div></div>
+    <div class="metric" style="--mc:#7b2fff" onclick="drillSeg('activities')"><div class="metric-icon">🎯</div><div class="metric-label">Activities</div><div class="metric-value" id="m-activities">—</div><div class="metric-sub">All 19 providers · 180d</div><div class="metric-geo" id="mg-activities"></div></div>
+  </div>
+
+  <div class="pillars-wrap">
+    <div class="pillars-head">
+      <div><div style="display:flex;align-items:center;gap:6px;"><div class="pillars-title" id="pillarsTitle">Strategy Pillars</div><button class="info-btn" onclick="showInfo('strategyPillars')" title="What is this data?">i</button></div><div class="pillars-sub" id="pillarsSub">Select an airline</div></div>
+      <div class="card-badge" id="pillarsCode">—</div>
+    </div>
+    <div class="pillars-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="pillar-card" style="--pc:#4fa3e8"><div class="pc-icon">🔁</div><div class="pc-label">Pillar 1</div><div class="pc-name" id="p1n">Retention</div><div class="pc-id" id="p1id">—</div><div class="pc-mau" id="p1m" style="color:#4fa3e8">—</div><div class="pc-daily" id="p1d"></div><div class="pc-badge badge-low" id="p1b">Pending</div></div>
+      <div class="pillar-card" style="--pc:#f0a840"><div class="pc-icon">🥊</div><div class="pc-label">Pillar 2</div><div class="pc-name" id="p2n">Conquesting</div><div class="pc-id" id="p2id">—</div><div class="pc-mau" id="p2m" style="color:#f0a840">—</div><div class="pc-daily" id="p2d"></div><div class="pc-badge badge-low" id="p2b">Pending</div></div>
+      <div class="pillar-card" style="--pc:#00d4c8"><div class="pc-icon">🔍</div><div class="pc-label">Pillar 3</div><div class="pc-name" id="p3n">Active Searchers</div><div class="pc-id" id="p3id">—</div><div class="pc-mau" id="p3m" style="color:#00d4c8">—</div><div class="pc-daily" id="p3d"></div><div class="pc-badge badge-low" id="p3b">Pending</div></div>
+      <div class="pillar-card" style="--pc:#ff2d9b"><div class="pc-icon">🌐</div><div class="pc-label">Pillar 4</div><div class="pc-name" id="p4n">OTA Search Intent</div><div class="pc-id" id="p4id" style="font-size:9px;">eDreams · Kayak · Wego</div><div class="pc-mau" id="p4m" style="color:#ff2d9b">—</div><div class="pc-daily" id="p4d"></div><div class="pc-badge badge-low" id="p4b">Pending</div></div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Monthly Search Intent Trend</div><div class="card-badge">180-day lookback</div></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4fa3e8"></div>Flights</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00d4c8"></div>Hotels</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f0a840"></div>Cars</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff2d9b"></div>Cruises</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7b2fff"></div>Activities</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+        <div class="chart-empty" id="trendEmpty"><div style="font-size:24px;opacity:0.3;">◎</div><div>Run your first snapshot to build the trend</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Brand Bookings - Last 30 Days</div></div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab(this,'flights')">✈ Flights</button>
+        <button class="tab" onclick="switchTab(this,'hotels')">🏨 Hotels</button>
+        <button class="tab" onclick="switchTab(this,'cars')">🚗 Cars</button>
+        <button class="tab" onclick="switchTab(this,'cruises')">🚢 Cruises</button>
+        <button class="tab" onclick="switchTab(this,'activities')">🎯 Activities</button>
+      </div>
+      <div id="brand-content"><div class="empty-state">No data yet - refresh the dashboard.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Snapshot History</div><div class="card-badge" id="snapCount">0 records</div></div>
+    <div id="snapHistory"><div class="empty-state">No snapshots yet.</div></div>
+  </div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+  <div class="modal">
+    <h2>Add new airline</h2><p>Configure a new airline with 3 strategy pillar audience IDs.</p>
+    <div class="modal-row"><div><label>Airline name</label><input id="mName" placeholder="e.g. Qantas"></div><div><label>IATA code</label><input id="mCode" placeholder="QF" maxlength="3"></div></div>
+    <div class="modal-row"><div><label>Emoji</label><input id="mEmoji" placeholder="✈" maxlength="4"></div><div><label>Region</label><input id="mRegion" placeholder="International"></div></div>
+    <label>Pillar 1 - Retention audience ID</label><input id="mP1" placeholder="Audience ID from MCP">
+    <label>Pillar 2 - Conquesting audience ID</label><input id="mP2" placeholder="Audience ID from MCP">
+    <label>Pillar 3 - Active Searchers audience ID</label><input id="mP3" placeholder="Audience ID from MCP">
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-add" onclick="addAirline()">Add airline ↗</button></div>
+  </div>
+</div>
+
+<script>
+// ── INFO TOOLTIP DEFINITIONS ──────────────────────────────────────────────
+const INFO = {
+  tih: {
+    tag: 'Travel Intelligence Hub',
+    title: 'What is the Travel Intelligence Hub?',
+    body: `
+      <div class="info-row"><div class="info-label">What it is</div><div>The total addressable travel market — every person who searched for flights, hotels, cars, cruises or activities across Navigator's 19 data partners in the last 180 days.</div></div>
+      <div class="info-row"><div class="info-label">Data source</div><div>URL keyword matching across 19 provider pixels: Kayak, Agoda, Wego, Wyndham, Spirit, Vueling and 13 eDreams regional markets (US, CA, AU, NZ, ZA, AR, CL, CH, ES, FR, IT, MX, NL).</div></div>
+      <div class="info-row"><div class="info-label">How it works</div><div>A user is counted when their browser visits a page where the URL contains travel-intent keywords (e.g. /flights, hotel-search, car-rental). They remain in the audience for 180 days from their last visit.</div></div>
+      <div class="info-row"><div class="info-label">What MAU means</div><div>Monthly Active Users — unique people who triggered the intent signal at least once in the last 30 days of the 180-day window.</div></div>
+      <div class="info-row"><div class="info-label">Use case</div><div>Pitch the total pool available for any travel advertiser. "This is the audience your campaign can reach."</div></div>`
+  },
+  premiumSignals: {
+    tag: 'Premium Signals',
+    title: 'What are Premium Signals?',
+    body: `
+      <div class="info-row"><div class="info-label">What they are</div><div>Higher quality audiences built from actual user <strong>actions</strong> — not just page visits. These go beyond URL matching to capture confirmed intent.</div></div>
+      <div class="info-row"><div class="info-label">Flight Search Events</div><div>User typed origin, destination and date into a search box and pressed Search. Confirmed active search intent — much stronger than a page visit. Source: Kayak, Wego, Vueling, Spirit, eDreams US pixels.</div></div>
+      <div class="info-row"><div class="info-label">Confirmed Bookers</div><div>User completed a booking and hit the confirmation page. This is a Purchase event — the highest quality signal. These are proven travel buyers. Source: Kayak, Agoda, eDreams US.</div></div>
+      <div class="info-row"><div class="info-label">Business / First Class</div><div>User specifically searched for or viewed Business or First Class options. Indicates premium traveller with higher spend propensity. Source: Wego.</div></div>
+      <div class="info-row"><div class="info-label">eDreams Prime</div><div>Active eDreams Prime subscribers — a paid loyalty programme. These are high-frequency, high-value travel bookers.</div></div>
+      <div class="info-row"><div class="info-label">High Value $500+</div><div>Users whose booking or search value exceeded $500 USD. Proven high-spend travellers.</div></div>
+      <div class="info-row"><div class="info-label">Why &lt;1K?</div><div>These event-based audiences are still backfilling from pixel history. They need 48-72 hours to fully populate. Check back after the next Sunday auto-refresh.</div></div>`
+  },
+  strategyPillars: {
+    tag: 'Strategy Pillars',
+    title: 'What are the 3 Strategy Pillars?',
+    body: `
+      <div class="info-row"><div class="info-label">Pillar 1 — Retention</div><div>People who have already booked with this airline. Built from URL patterns matching the airline's own booking confirmation and loyalty pages. These are existing customers to retain and upsell.</div></div>
+      <div class="info-row"><div class="info-label">Pillar 2 — Conquesting</div><div>Competitor airline bookers — people who booked with rival carriers. Built from URL patterns matching competitor confirmation pages. These are the most valuable acquisition targets as they are proven travel buyers.</div></div>
+      <div class="info-row"><div class="info-label">Pillar 3 — Active Searchers</div><div>People actively searching for flights right now who haven't committed to a booking yet. Highest urgency — in-market today. Built from live search intent signals across Navigator's provider network.</div></div>
+      <div class="info-row"><div class="info-label">Why Populating?</div><div>New audience IDs take 48-72 hours to backfill with historical pixel data. Numbers grow each week as more users are captured. Check back after Sunday's auto-refresh for live counts.</div></div>
+      <div class="info-row"><div class="info-label">Pillar 4 — OTA Intent</div><div>People who specifically searched this airline by name on eDreams (using the <strong>flight_airline_code</strong> event parameter) plus Kayak and Wego URL matching. This is cross-OTA attribution — when someone searches "American Airlines" on eDreams, that intent is credited directly to AA rather than counted as a generic flight search.</div></div>
+      <div class="info-row"><div class="info-label">Use case</div><div>In a client pitch: "Here is exactly how many of your own customers, competitor customers, undecided searchers, and people who specifically searched your airline on OTAs we can reach today."</div></div>`
+  },
+  segmentIntent: {
+    tag: 'Search Intent Data',
+    title: 'What are the metric cards?',
+    body: `
+      <div class="info-row"><div class="info-label">What they show</div><div>The total number of people actively searching for each travel category (Flights, Hotels, Cars, Cruises, Activities) across all 19 Navigator provider platforms in the last 180 days.</div></div>
+      <div class="info-row"><div class="info-label">Is this airline-specific?</div><div><strong>No</strong> — these are total market numbers, not specific to the airline you are viewing. They represent the full addressable pool. Think of it as: <em>"This is the sea the airline is fishing in."</em></div></div>
+      <div class="info-row"><div class="info-label">Data sources</div><div>All 19 provider pixels: Kayak (~420K flights), Agoda (~200K), Wyndham (~200K hotels), Wego (~110K), Spirit, Vueling + 13 eDreams regional markets (US, CA, AU, NZ, ZA, AR, CL, CH, ES, FR, IT, MX, NL).</div></div>
+      <div class="info-row"><div class="info-label">How it works</div><div>A user is captured when their browser visits a page where the URL contains travel-intent keywords — e.g. /flights, hotel-search, car-rental. They remain in the audience for 180 days from their last visit.</div></div>
+      <div class="info-row"><div class="info-label">Use in a pitch</div><div>"There are over 1M people searching for travel on our network right now. Here's how many are already your customers, belong to competitors, and are undecided and in-market today."</div></div>`
+  },
+  geoBreakdown: {
+    tag: 'Geo Breakdown',
+    title: 'How does Geo Breakdown work?',
+    body: `
+      <div class="info-row"><div class="info-label">What it does</div><div>Filters the Travel Intelligence Hub to show audience size for a specific region — US, Europe, Asia Pacific, Latin America, Middle East & Africa, or Canada.</div></div>
+      <div class="info-row"><div class="info-label">How geo is determined</div><div>Each provider pixel fires from users in specific markets. The geographic signal comes from the audience data itself, not a restriction. All 19 providers are included in every region for maximum scale.</div></div>
+      <div class="info-row"><div class="info-label">Key providers by region</div><div><strong>US:</strong> Kayak, eDreams US, Spirit &nbsp;|&nbsp; <strong>Europe:</strong> eDreams ES/FR/IT/NL/CH, Vueling &nbsp;|&nbsp; <strong>APAC:</strong> Agoda, Wego, eDreams AU/NZ &nbsp;|&nbsp; <strong>LATAM:</strong> eDreams AR/CL/MX &nbsp;|&nbsp; <strong>MEA:</strong> Wego, eDreams ZA</div></div>`
+  }
+};
+
+function showInfo(key) {
+  const def = INFO[key];
+  if(!def) return;
+  const ov = document.getElementById('infoOverlay');
+  const tag = document.getElementById('infoTag');
+  const title = document.getElementById('infoTitle');
+  const body = document.getElementById('infoBody');
+  if(!ov||!tag||!title||!body) return;
+  tag.textContent = def.tag;
+  title.textContent = def.title;
+  body.innerHTML = def.body;
+  ov.classList.add('open');
+}
+
+function closeInfo() {
+  const ov = document.getElementById('infoOverlay');
+  if(ov) ov.classList.remove('open');
+}
+
+// ── GLOBAL ERROR HANDLER ──────────────────────────────────────────────────
+window.onerror = (m,s,l,c,e) => { console.warn('Dashboard caught:',m,'line:',l); return true; };
+
+const SK = 'nav_v8';
+
+// ── GEO DEFINITIONS ───────────────────────────────────────────────────────
+const GEOS = [
+  // All 19 providers in every geo — users in every region use all platforms
+  // Geo label indicates where Navigator has strongest presence, not provider restriction
+  {id:'all',    label:'All Regions',         flag:'🌍', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'us',     label:'United States',        flag:'🇺🇸', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'europe', label:'Europe',               flag:'🇪🇺', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'apac',   label:'Asia Pacific',         flag:'🌏', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'latam',  label:'Latin America',        flag:'🌎', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'mea',    label:'Middle East & Africa', flag:'🌍', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+  {id:'canada', label:'Canada',               flag:'🇨🇦', providers:['kayak','edreams_us','edreams_ca','edreams_au','edreams_ar','edreams_cl','edreams_ch','edreams_es','edreams_fr','edreams_it','edreams_mx','edreams_nl','edreams_nz','edreams_za','agoda','spirit','vueling','wego','wyndham']},
+];
+
+// ── MAX-SCALE AUDIENCE IDs (URL keyword, all 19 providers) ────────────────
+const MAX_IDS = {
+  flights:{kayak:'52579957075213',edreams_us:'52580543547413',edreams_ca:'52580543564813',edreams_au:'52580543583613',spirit:'52580543658813',wego:'52580543727013',agoda:'52580543758613',vueling:'52580543796413',edreams_es:'52580543811413',edreams_fr:'52581700817813',edreams_it:'52581700824813',edreams_nl:'52581700828813',edreams_ch:'52581700833613',edreams_mx:'52581700850213',edreams_ar:'52581700856213',edreams_cl:'52581700863413',edreams_nz:'52581700874613',edreams_za:'52581700883613',wyndham_hotel:'52580597131813',wyndham_flight:'52582933839213'},
+  hotels:{kayak:'52579957092813',edreams_us:'52580543826813',agoda:'52580543837813',wyndham:'52580543847413',wego:'52580543858613',edreams_ca:'52580543876613',edreams_fr:'52581700891213',edreams_it:'52581700902813',edreams_nl:'52581700912213',edreams_ch:'52581700946213',edreams_mx:'52581700959613',edreams_ar:'52581700966413',edreams_cl:'52581700978813',edreams_nz:'52581701003613',edreams_za:'52581701012813',edreams_au:'52582706341613',edreams_es:'52582706352813',spirit:'52582706358413',vueling:'52582706362413'},
+  cars:{kayak:'52579957101613',edreams_us:'52580543888413',wego:'52580543927813',spirit:'52580543956813',edreams_fr:'52581701024613',edreams_it:'52581701033213',edreams_nl:'52581701044613',edreams_mx:'52581701050813',edreams_ca:'52582706364613',edreams_au:'52582706366213',edreams_ar:'52582706367213',edreams_cl:'52582706367413',edreams_ch:'52582706369213',edreams_es:'52582706376013',edreams_nz:'52582706377013',edreams_za:'52582706385613',agoda:'52582706386413',vueling:'52582706387613',wyndham:'52582706392813'},
+  cruises:{kayak:'52579957105613',edreams_us:'52580543985413',wego:'52580544011413',agoda_old:'52580544022613',agoda:'52582933919413',edreams_fr:'52581701063413',edreams_it:'52581701067813',edreams_nl:'52581701083813',edreams_ca:'52582706406613',edreams_au:'52582706412613',edreams_ar:'52582706414613',edreams_cl:'52582706417613',edreams_ch:'52582706424213',edreams_es:'52582706451613',edreams_mx:'52582706477613',edreams_nz:'52582706488613',edreams_za:'52582706500413',spirit:'52582706533413',vueling:'52582706556213',wyndham:'52582706568613'},
+  activities:{kayak:'52579986786013',edreams_us:'52580544024613',agoda_old:'52580544071213',agoda:'52582933946413',wego:'52580544122613',edreams_fr:'52581701120013',edreams_it:'52581701123813',edreams_nl:'52581701136813',edreams_ca:'52582706594013',edreams_au:'52582706608813',edreams_ar:'52582706632013',edreams_cl:'52582706650613',edreams_ch:'52582706671813',edreams_es:'52582706692213',edreams_mx:'52582706715413',edreams_nz:'52582706732413',edreams_za:'52582706749013',spirit:'52582706759413',vueling:'52582706781013',wyndham:'52582706808013'}
+};
+
+// Scale event IDs retained in platform but not shown in simplified UI
+
+// ── INTENT IDs (Kayak primary) ────────────────────────────────────────────
+const INTENT_IDS = {flights:MAX_IDS.flights.kayak,hotels:MAX_IDS.hotels.kayak,cars:MAX_IDS.cars.kayak,cruises:MAX_IDS.cruises.kayak,activities:MAX_IDS.activities.kayak};
+
+// 30-DAY HIGH-INTENT AUDIENCES — tighter in-market signal
+const IDS_30D = {
+  kayak:{
+    flights:'52582933788813', hotels:'52582933790613',
+    cars:'52582933793213', cruises:'52582933803213', activities:'52582933805813'
+  },
+  agoda:{flights:'52582933808613', hotels:'52582933816613'},
+  wyndham:{hotels:'52582933836413', cars:'52582933857813', cruises:'52582933866413', activities:'52582933867013'}
+};
+
+// ── BRAND DRILL-DOWN IDs — Hotel + Car brands across providers ───────────
+const BRAND_DRILL = {
+  hotels: [
+    {name:'Marriott',     color:'#c8a84b', icon:'⭐', ids:['52583070088813','52583070094813','52583070095813'], providers:'Kayak + Agoda + Wyndham'},
+    {name:'Hilton',       color:'#003580', icon:'🔵', ids:['52583070135413','52583070154613','52583070157013'], providers:'Kayak + Agoda + Wyndham'},
+    {name:'Hyatt',        color:'#96252b', icon:'🔴', ids:['52583070162813','52583070169213'],                  providers:'Kayak + Agoda'},
+    {name:'IHG',          color:'#006b54', icon:'🟢', ids:['52583070184413','52583070197813'],                  providers:'Kayak + Agoda'},
+    {name:'Wyndham',      color:'#0055a5', icon:'🏨', ids:['52583070200613'],                                   providers:'Kayak'},
+    {name:'Airbnb',       color:'#ff5a5f', icon:'🏠', ids:['52579955132013'],                                   providers:'Kayak'},
+    {name:'Hotels.com',   color:'#d32f2f', icon:'🌐', ids:['52579955155413'],                                   providers:'Kayak'},
+  ],
+  cars: [
+    {name:'Enterprise',   color:'#006b3c', icon:'🟢', ids:['52583070220213','52583070235213'], providers:'Kayak + Wego'},
+    {name:'Hertz',        color:'#ffd700', icon:'🟡', ids:['52583070248413','52583070263813'], providers:'Kayak + Wego'},
+    {name:'Avis',         color:'#e4002b', icon:'🔴', ids:['52583070276413'],                  providers:'Kayak'},
+    {name:'Sixt',         color:'#ff6200', icon:'🟠', ids:['52583070280413'],                  providers:'Kayak'},
+    {name:'Budget',       color:'#e4002b', icon:'🔴', ids:['52583070352213'],                  providers:'Kayak'},
+    {name:'National',     color:'#006b3c', icon:'🟢', ids:['52583070354413'],                  providers:'Kayak'},
+    {name:'Turo',         color:'#00a0dc', icon:'🔑', ids:['52579954820013'],                  providers:'Kayak'},
+  ]
+};
+
+// OTA ATTRIBUTION — Airline-specific search intent from eDreams flight_airline_code
+// These capture people who searched a specific airline on eDreams (event-based, not URL)
+const OTA_INTENT_IDS = {
+  AA: {search:'52582940166613', buyers:'52582940178613', kayak:'52582940119413', wego:'52582940123213', edreams:'52582940126013'},
+  DL: {search:'52582940293813', buyers:'52582940318013'},
+  UA: {search:'52582940328213', buyers:'52582940488813'},
+  WN: {search:'52582940525813'},
+  B6: {search:'52582940539413'},
+  AS: {search:'52582940548613'},
+  NK: {search:'52582940585813'},
+  F9: {search:'52582940633613'},
+  QR: {search:'52582940773413'},
+  EK: {search:'52582940895213'},
+  LH: {search:'52582940934013'},
+  BA: {search:'52582941085413'},
+  AF: {search:'52582941259013'},
+  SQ: {search:'52582941357413'},
+  TK: {search:'52582941423013'},
+  KE: {search:'52582941479213'},
+  QF: {search:'52582941598813'},
+  AC: {search:'52582941706213'},
+  NH: {search:'52582941783013'},
+  EY: {search:'52582941821613'},
+};
+
+// LOOKALIKE SEED AUDIENCES
+const LOOKALIKE_SEEDS = {
+  kayak_flights_all:'52582933993213',        // All flight searchers 180d — seed for LAL
+  wyndham_high_value_stay:'52582934081013',  // High value extended stay — seed for LAL
+  wyndham_checkout_abandon:'52582934086413', // Checkout abandoners — highest conversion seed
+};
+
+// EXPANDED COVERAGE — Agoda + Wyndham new categories
+const EXPANDED_IDS = {
+  agoda:  {cars:'52582933897613', cruises:'52582933919413', activities:'52582933946413'},
+  wyndham:{flights:'52582933839213'}
+};
+
+// ── PROVIDER LABELS ───────────────────────────────────────────────────────
+const PL = {kayak:'Kayak',edreams_us:'eDreams US',edreams_ca:'eDreams CA',edreams_au:'eDreams AU',edreams_ar:'eDreams AR',edreams_cl:'eDreams CL',edreams_ch:'eDreams CH',edreams_es:'eDreams ES',edreams_fr:'eDreams FR',edreams_it:'eDreams IT',edreams_mx:'eDreams MX',edreams_nl:'eDreams NL',edreams_nz:'eDreams NZ',edreams_za:'eDreams ZA',agoda:'Agoda',spirit:'Spirit',vueling:'Vueling',wego:'Wego',wyndham:'Wyndham'};
+
+// ── BRAND IDs ─────────────────────────────────────────────────────────────
+const BRAND_IDS = {
+  flights:[{name:'Delta',id:'52579953298613'},{name:'United',id:'52579953373213'},{name:'Southwest',id:'52579953386213'},{name:'JetBlue',id:'52579953396013'},{name:'Alaska Airlines',id:'52579953406813'},{name:'Spirit',id:'52579953411213'},{name:'Frontier',id:'52579953421413'},{name:'Expedia',id:'52579953502613'},{name:'Google Flights',id:'52579953523013'},{name:'Kayak',id:'52579953571413'}],
+  hotels:[{name:'Marriott',id:'52582446838613'},{name:'Hilton',id:'52582446839613'},{name:'Hyatt',id:'52582446849413'},{name:'IHG',id:'52582446851813'},{name:'Wyndham',id:'52579955038213'},{name:'Best Western',id:'52579955097813'},{name:'Airbnb',id:'52579955132013'},{name:'Hotels.com',id:'52579955155413'},{name:'Vrbo',id:'52579955178213'},{name:'Radisson',id:'52579955207413'}],
+  cars:[{name:'Enterprise',id:'52582446867213'},{name:'Hertz',id:'52582446869813'},{name:'Avis',id:'52582446871013'},{name:'Budget',id:'52579954503213'},{name:'National',id:'52579954556013'},{name:'Alamo',id:'52579954596613'},{name:'Dollar',id:'52579954613213'},{name:'Thrifty',id:'52579954657013'},{name:'Sixt',id:'52579954755413'},{name:'Turo',id:'52579954820013'}],
+  cruises:[{name:'Royal Caribbean',id:'52582446875613'},{name:'Carnival',id:'52582446883413'},{name:'Norwegian',id:'52579956270613'},{name:'Celebrity',id:'52579956362613'},{name:'Princess',id:'52579956450213'},{name:'Holland America',id:'52579956486013'},{name:'MSC',id:'52579956510813'},{name:'Disney Cruise',id:'52579956543413'},{name:'Viking',id:'52579956580413'},{name:'Cunard',id:'52579956597613'}],
+  activities:[{name:'Viator',id:'52579957075213'},{name:'GetYourGuide',id:'52579957092813'},{name:'Klook',id:'52579957101613'},{name:'Airbnb Exp.',id:'52579957105613'},{name:'TripAdvisor',id:'52579986786013'}]
+};
+
+// ── SUBCATEGORIES ─────────────────────────────────────────────────────────
+const SUBCATS = {
+  flights:[{name:'US Domestic',icon:'🇺🇸',ids:['52579953298613','52579953373213','52579953386213'],desc:'Delta, United, Southwest'},{name:'International',icon:'🌍',ids:['52580294079013','52580294086413','52580294100213'],desc:'Qatar, Singapore, Cathay'},{name:'Budget Carriers',icon:'💸',ids:['52579953411213','52579953421413'],desc:'Spirit, Frontier, Allegiant'},{name:'Premium / Business',icon:'💼',ids:['52581703143613','52581703158613'],desc:'Business & First Class'},{name:'OTA Searchers',icon:'🔍',ids:['52579953502613','52579953523013'],desc:'Expedia, Google Flights'}],
+  hotels:[{name:'Luxury / Premium',icon:'👑',ids:['52582446838613','52582446839613','52582446849413'],desc:'Marriott, Hilton, Hyatt'},{name:'Mid-scale Chains',icon:'🏨',ids:['52582446851813','52579955038213','52579955097813'],desc:'IHG, Wyndham, Best Western'},{name:'Alternative Stay',icon:'🏠',ids:['52579955132013','52579955178213'],desc:'Airbnb, Vrbo'},{name:'OTA Hotel Bookers',icon:'🌐',ids:['52579955155413','52579955207413'],desc:'Hotels.com, Radisson'},{name:'High Value $300+',icon:'💰',ids:['52581703223413'],desc:'Confirmed bookers $300+'}],
+  cars:[{name:'Premium Brands',icon:'🚘',ids:['52579954755413','52582446869813','52582446871013'],desc:'Sixt, Hertz, Avis'},{name:'Budget Brands',icon:'💲',ids:['52579954503213','52579954613213','52579954657013'],desc:'Budget, Dollar, Thrifty'},{name:'Major US Chains',icon:'🇺🇸',ids:['52582446867213','52579954556013','52579954596613'],desc:'Enterprise, National, Alamo'},{name:'Peer-to-Peer',icon:'🔑',ids:['52579954820013'],desc:'Turo'},{name:'Event-Based Searches',icon:'⚡',ids:['52582081970813','52582081976013'],desc:'Kayak + eDreams search events'}],
+  cruises:[{name:'Mass Market',icon:'🚢',ids:['52582446875613','52582446883413','52579956270613'],desc:'Royal Caribbean, Carnival, Norwegian'},{name:'Premium Cruise',icon:'✨',ids:['52579956362613','52579956450213','52579956486013'],desc:'Celebrity, Princess, Holland America'},{name:'Luxury Cruise',icon:'👑',ids:['52579956580413','52579956597613'],desc:'Viking, Cunard'},{name:'Family & Disney',icon:'🎡',ids:['52579956543413'],desc:'Disney Cruise Line'},{name:'Contemporary',icon:'🌊',ids:['52579956510813'],desc:'MSC Cruises'}],
+  activities:[{name:'Sightseeing & Tours',icon:'🗺',ids:['52582407763213','52582407765413'],desc:'City tours, landmarks, museums'},{name:'Water Sports',icon:'🏄',ids:['52582407821013','52582407837213'],desc:'Surfing, diving, snorkeling'},{name:'Restaurants & Dining',icon:'🍽',ids:['52582407864613','52582407867013'],desc:'Food tours, fine dining'},{name:'Adventure & Outdoor',icon:'🧗',ids:['52582407879613'],desc:'Hiking, safari, zip-line'},{name:'Entertainment',icon:'🎭',ids:['52582407882813'],desc:'Shows, concerts, theme parks'},{name:'Wellness & Spa',icon:'🧘',ids:['52582407897613'],desc:'Spa, yoga, thermal baths'}]
+};
+
+// ── PREMIUM AUDIENCE IDs ──────────────────────────────────────────────────
+// ── BRAND STRATEGY PILLARS — Hotels + Cars (same 3-pillar logic as airlines) ──
+const BRAND_PILLARS = {
+  hotels: {
+    'hotel_marriott': {
+      name:'Marriott Hotels', emoji:'⭐', color:'#c8a84b',
+      pillars:[
+        {id:'52583071664413', name:'Retention — Confirmed Marriott Bookers'},
+        {id:'52583071671013', name:'Conquesting — Hilton + Hyatt + IHG Bookers'},
+        {id:'52583071673813', name:'Active Searchers — Marriott Intent'},
+      ]
+    },
+    'hotel_hilton': {
+      name:'Hilton Hotels', emoji:'🔵', color:'#003580',
+      pillars:[
+        {id:'52583071679213', name:'Retention — Confirmed Hilton Bookers'},
+        {id:'52583071684013', name:'Conquesting — Marriott + Hyatt + IHG Bookers'},
+        {id:'52583071696213', name:'Active Searchers — Hilton Intent'},
+      ]
+    },
+    'hotel_hyatt': {
+      name:'Hyatt Hotels', emoji:'🔴', color:'#96252b',
+      pillars:[
+        {id:'52583071705613', name:'Retention — Confirmed Hyatt Bookers'},
+        {id:'52583071719813', name:'Conquesting — Marriott + Hilton + IHG Bookers'},
+        {id:'52583071721213', name:'Active Searchers — Hyatt Intent'},
+      ]
+    },
+    'hotel_ihg': {
+      name:'IHG Hotels', emoji:'🟢', color:'#006b54',
+      pillars:[
+        {id:'52583071725613', name:'Retention — Confirmed IHG Bookers'},
+        {id:'52583071734013', name:'Conquesting — Marriott + Hilton + Hyatt Bookers'},
+        {id:'52583071737413', name:'Active Searchers — IHG Intent'},
+      ]
+    },
+  },
+  cars: {
+    'car_enterprise': {
+      name:'Enterprise Car Rental', emoji:'🟢', color:'#006b3c',
+      pillars:[
+        {id:'52583071755213', name:'Retention — Confirmed Enterprise Bookers'},
+        {id:'52583071757013', name:'Conquesting — Hertz + Avis + Sixt Bookers'},
+        {id:'52583071759013', name:'Active Searchers — Enterprise Intent'},
+      ]
+    },
+    'car_hertz': {
+      name:'Hertz Car Rental', emoji:'🟡', color:'#ffd700',
+      pillars:[
+        {id:'52583071761213', name:'Retention — Confirmed Hertz Bookers'},
+        {id:'52583071765013', name:'Conquesting — Enterprise + Avis + Sixt Bookers'},
+        {id:'52583071770013', name:'Active Searchers — Hertz Intent'},
+      ]
+    },
+    'car_avis': {
+      name:'Avis Car Rental', emoji:'🔴', color:'#e4002b',
+      pillars:[
+        {id:'52583071776613', name:'Retention — Confirmed Avis Bookers'},
+        {id:'52583071780013', name:'Conquesting — Enterprise + Hertz + Sixt Bookers'},
+        {id:'52583071781413', name:'Active Searchers — Avis Intent'},
+      ]
+    },
+  },
+  hotels_extra: {
+    'hotel_wyndham': {
+      name:'Wyndham Hotels', emoji:'🏨', color:'#0055a5',
+      pillars:[
+        {id:'52583114567613', name:'Retention — Confirmed Wyndham Bookers'},
+        {id:'52583114593813', name:'Conquesting — Marriott + Hilton + IHG Bookers'},
+        {id:'52583114608613', name:'Active Searchers — Wyndham Intent'},
+      ]
+    },
+    'hotel_airbnb': {
+      name:'Airbnb', emoji:'🏠', color:'#ff5a5f',
+      pillars:[
+        {id:'52583114632613', name:'Retention — Confirmed Airbnb Bookers'},
+        {id:'52583114642813', name:'Conquesting — Hotel Chain Bookers'},
+        {id:'52583114650813', name:'Active Searchers — Airbnb + Vrbo Intent'},
+      ]
+    },
+    'hotel_hotels_com': {
+      name:'Hotels.com', emoji:'🌐', color:'#d32f2f',
+      pillars:[
+        {id:'52583114674813', name:'Retention — Confirmed Hotels.com Bookers'},
+        {id:'52583114684613', name:'Conquesting — OTA + Chain Bookers'},
+        {id:'52583114698813', name:'Active Searchers — Hotels.com Intent'},
+      ]
+    },
+  },
+  cars_extra: {
+    'car_sixt': {
+      name:'Sixt Car Rental', emoji:'🟠', color:'#ff6200',
+      pillars:[
+        {id:'52583114704213', name:'Retention — Confirmed Sixt Bookers'},
+        {id:'52583114724813', name:'Conquesting — Enterprise + Hertz + Avis Bookers'},
+        {id:'52583114744013', name:'Active Searchers — Sixt Intent'},
+      ]
+    },
+    'car_budget': {
+      name:'Budget Car Rental', emoji:'🔴', color:'#e4002b',
+      pillars:[
+        {id:'52583114766413', name:'Retention — Confirmed Budget Bookers'},
+        {id:'52583114778413', name:'Conquesting — Enterprise + Hertz + Avis Bookers'},
+        {id:'52583114793613', name:'Active Searchers — Budget + Thrifty Intent'},
+      ]
+    },
+    'car_national': {
+      name:'National Car Rental', emoji:'🟢', color:'#006b3c',
+      pillars:[
+        {id:'52583114795413', name:'Retention — Confirmed National Bookers'},
+        {id:'52583114819013', name:'Conquesting — Enterprise + Hertz + Avis Bookers'},
+        {id:'52583114824613', name:'Active Searchers — National + Alamo Intent'},
+      ]
+    },
+    'car_turo': {
+      name:'Turo', emoji:'🔑', color:'#00a0dc',
+      pillars:[
+        {id:'52583114826013', name:'Retention — Confirmed Turo Bookers'},
+        {id:'52583114856013', name:'Conquesting — Traditional Car Rental Bookers'},
+        {id:'52583114867013', name:'Active Searchers — Turo + P2P Intent'},
+      ]
+    },
+  }
+};
+
+// ── SEARCH INTELLIGENCE — Routes + Lead Times ──────────────────────────
+const ROUTES = {
+  domestic: [
+    {id:'52583066683013', route:'LAX → JFK', label:'Los Angeles to New York', icon:'✈'},
+    {id:'52583066740213', route:'JFK → LAX', label:'New York to Los Angeles', icon:'✈'},
+    {id:'52583066767813', route:'JFK → MIA', label:'New York to Miami', icon:'✈'},
+    {id:'52583066805013', route:'ORD → LAX', label:'Chicago to Los Angeles', icon:'✈'},
+    {id:'52583066855613', route:'SFO → JFK', label:'San Francisco to New York', icon:'✈'},
+  ],
+  international: [
+    {id:'52583066881213', route:'JFK → LHR', label:'New York to London', icon:'🌍'},
+    {id:'52583066906613', route:'JFK → CDG', label:'New York to Paris', icon:'🌍'},
+    {id:'52583066937813', route:'LAX → NRT', label:'Los Angeles to Tokyo', icon:'🌏'},
+    {id:'52583066956613', route:'JFK → DXB', label:'New York to Dubai', icon:'🌍'},
+    {id:'52583066966213', route:'LAX → CUN', label:'Los Angeles to Cancun', icon:'🌎'},
+  ]
+};
+
+const LEAD_TIMES = [
+  {id:'52583066979013', label:'Last Minute',      window:'0-14 days',   color:'#ff2d9b', icon:'⚡', desc:'Booking within 2 weeks'},
+  {id:'52583066981613', label:'Near Term',         window:'1-2 months',  color:'#f0a840', icon:'📅', desc:'Active in-market planners'},
+  {id:'52583066984413', label:'Mid Term',          window:'2-3 months',  color:'#4fa3e8', icon:'🗓', desc:'Planned travel upcoming'},
+  {id:'52583066998413', label:'Forward Planners',  window:'3-6 months',  color:'#00d4c8', icon:'📆', desc:'Advance bookers'},
+  {id:'52583066999613', label:'Early Bird',        window:'6+ months',   color:'#7b2fff', icon:'🔮', desc:'Premium travel planners'},
+];
+
+// Category-specific premium signals
+const PREMIUM = {
+  flights: {
+    search: [
+      {id:'52581702884613',name:'Flight Search Event',provider:'Kayak',icon:'🔍',color:'#4fa3e8'},
+      {id:'52581702920613',name:'Flight Search Event',provider:'Wego (MENA/APAC)',icon:'🔍',color:'#f0a840'},
+      {id:'52581702937013',name:'Flight Search Event',provider:'Vueling (Europe)',icon:'🔍',color:'#00d4c8'},
+      {id:'52581702956013',name:'Flight Search Event',provider:'Spirit (US)',icon:'🔍',color:'#ff2d9b'},
+      {id:'52581702964413',name:'Flight Search Event',provider:'eDreams US',icon:'🔍',color:'#7b2fff'},
+    ],
+    confirmed: [
+      {id:'52581703125013',name:'Confirmed Flight Bookers',provider:'Kayak',icon:'✅',color:'#00d4c8'},
+      {id:'52581703133813',name:'Confirmed Flight Bookers',provider:'eDreams US',icon:'✅',color:'#00d4c8'},
+    ],
+    segments: [
+      {id:'52581703143613',name:'Business Class Searchers',provider:'Wego',icon:'💼',color:'#4fa3e8'},
+      {id:'52581703158613',name:'First Class Searchers',provider:'Wego',icon:'👑',color:'#f0a840'},
+      {id:'52581703179813',name:'eDreams Prime Subscribers',provider:'eDreams US',icon:'⭐',color:'#00d4c8'},
+      {id:'52581703199813',name:'High Value Bookers $500+',provider:'eDreams US',icon:'💰',color:'#00d4c8'},
+      {id:'52581703211413',name:'International Searchers',provider:'eDreams US',icon:'🌍',color:'#4fa3e8'},
+    ]
+  },
+  hotels: {
+    search: [
+      {id:'52582933816613',name:'Hotel Search Intent 30d',provider:'Agoda',icon:'🔍',color:'#3ecf8e'},
+      {id:'52582933836413',name:'Hotel Search Intent 30d',provider:'Wyndham',icon:'🔍',color:'#00d4c8'},
+      {id:'52582933790613',name:'Hotel Search Intent 30d',provider:'Kayak',icon:'🔍',color:'#4fa3e8'},
+    ],
+    confirmed: [
+      {id:'52581703215813',name:'Confirmed Hotel Bookers',provider:'Agoda',icon:'✅',color:'#3ecf8e'},
+      {id:'52581703223413',name:'High Value Hotel $300+',provider:'Wyndham',icon:'✅',color:'#00d4c8'},
+      {id:'52582934081013',name:'Extended Stay $400+ Searchers',provider:'Wyndham',icon:'✅',color:'#00d4c8'},
+    ],
+    segments: [
+      {id:'52582934086413',name:'Checkout Abandoners',provider:'Wyndham',icon:'🛒',color:'#f0a840'},
+      {id:'52581703179813',name:'eDreams Prime Subscribers',provider:'eDreams US',icon:'⭐',color:'#00d4c8'},
+      {id:'52581703199813',name:'High Value Bookers $500+',provider:'eDreams US',icon:'💰',color:'#00d4c8'},
+    ]
+  },
+  cars: {
+    search: [
+      {id:'52582081970813',name:'Car Search Event',provider:'Kayak',icon:'🔍',color:'#f0a840'},
+      {id:'52582081976013',name:'Car Search Event',provider:'eDreams US',icon:'🔍',color:'#7b2fff'},
+      {id:'52582933793213',name:'Car Rental Intent 30d',provider:'Kayak',icon:'🔍',color:'#4fa3e8'},
+    ],
+    confirmed: [
+      {id:'52582446867213',name:'Enterprise Bookers',provider:'Kayak',icon:'✅',color:'#f0a840'},
+      {id:'52582446869813',name:'Hertz Bookers',provider:'Kayak',icon:'✅',color:'#f0a840'},
+      {id:'52582446871013',name:'Avis Bookers',provider:'Kayak',icon:'✅',color:'#f0a840'},
+    ],
+    segments: [
+      {id:'52581703199813',name:'High Value Bookers $500+',provider:'eDreams US',icon:'💰',color:'#f0a840'},
+      {id:'52581703179813',name:'eDreams Prime Subscribers',provider:'eDreams US',icon:'⭐',color:'#00d4c8'},
+    ]
+  },
+  cruises: {
+    search: [
+      {id:'52582081998813',name:'Cruise Search Event',provider:'Kayak',icon:'🔍',color:'#e860a8'},
+      {id:'52582933803213',name:'Cruise Intent 30d',provider:'Kayak',icon:'🔍',color:'#4fa3e8'},
+    ],
+    confirmed: [
+      {id:'52582446875613',name:'Royal Caribbean Bookers',provider:'Kayak',icon:'✅',color:'#e860a8'},
+      {id:'52582446883413',name:'Carnival Bookers',provider:'Kayak',icon:'✅',color:'#e860a8'},
+    ],
+    segments: [
+      {id:'52581703199813',name:'High Value Bookers $500+',provider:'eDreams US',icon:'💰',color:'#e860a8'},
+      {id:'52581703179813',name:'eDreams Prime Subscribers',provider:'eDreams US',icon:'⭐',color:'#00d4c8'},
+    ]
+  },
+  activities: {
+    search: [
+      {id:'52582082309813',name:'Activities Search Event',provider:'Agoda',icon:'🔍',color:'#9b72f0'},
+      {id:'52582933805813',name:'Activities Intent 30d',provider:'Kayak',icon:'🔍',color:'#4fa3e8'},
+    ],
+    confirmed: [
+      {id:'52582407763213',name:'Sightseeing & Tours',provider:'Kayak + Agoda',icon:'🗺',color:'#9b72f0'},
+      {id:'52582407864613',name:'Restaurants & Dining',provider:'Kayak + Agoda',icon:'🍽',color:'#9b72f0'},
+      {id:'52582407821013',name:'Water Sports',provider:'Kayak + Agoda',icon:'🏄',color:'#9b72f0'},
+    ],
+    segments: [
+      {id:'52582407879613',name:'Adventure & Outdoor',provider:'Kayak',icon:'🧗',color:'#9b72f0'},
+      {id:'52582407882813',name:'Entertainment & Nightlife',provider:'Kayak',icon:'🎭',color:'#9b72f0'},
+      {id:'52582407897613',name:'Wellness & Spa',provider:'Kayak',icon:'🧘',color:'#9b72f0'},
+    ]
+  }
+};
+
+// ── ALL 40 AIRLINES ───────────────────────────────────────────────────────
+const AIRLINES=[
+  {id:'DL',name:'Delta Air Lines',code:'DL',emoji:'🔴',region:'US Carriers',pillars:[{id:'52580544867013',name:'Retention - Delta Bookers'},{id:'52580544884813',name:'Conquesting - Competitor Bookers'},{id:'52580544893813',name:'Active Searchers'}]},
+  {id:'AA',name:'American Airlines',code:'AA',emoji:'✈',region:'US Carriers',pillars:[{id:'52578701974013',name:'Retention - Flight Bookers'},{id:'52578701980613',name:'Conquesting - Competitor Bookers'},{id:'52578701983413',name:'Active Searchers'}]},
+  {id:'UA',name:'United Airlines',code:'UA',emoji:'🔵',region:'US Carriers',pillars:[{id:'52580544806213',name:'Retention - United Bookers'},{id:'52580544829613',name:'Conquesting - Competitor Bookers'},{id:'52580544854213',name:'Active Searchers'}]},
+  {id:'WN',name:'Southwest Airlines',code:'WN',emoji:'🟡',region:'US Carriers',pillars:[{id:'52580544910213',name:'Retention - Southwest Bookers'},{id:'52580544915413',name:'Conquesting - Competitor Bookers'},{id:'52580544917013',name:'Active Searchers'}]},
+  {id:'B6',name:'JetBlue',code:'B6',emoji:'🩵',region:'US Carriers',pillars:[{id:'52580544921813',name:'Retention - JetBlue Bookers'},{id:'52580544929613',name:'Conquesting - Competitor Bookers'},{id:'52580544933613',name:'Active Searchers'}]},
+  {id:'AS',name:'Alaska Airlines',code:'AS',emoji:'🌊',region:'US Carriers',pillars:[{id:'52580544942613',name:'Retention - Alaska Bookers'},{id:'52580544954013',name:'Conquesting - Competitor Bookers'},{id:'52580544956813',name:'Active Searchers'}]},
+  {id:'NK',name:'Spirit Airlines',code:'NK',emoji:'💛',region:'US Carriers',pillars:[{id:'52580544967413',name:'Retention - Spirit Bookers'},{id:'52580544975213',name:'Conquesting - Competitor Bookers'},{id:'52580544989213',name:'Active Searchers'}]},
+  {id:'F9',name:'Frontier Airlines',code:'F9',emoji:'🟢',region:'US Carriers',pillars:[{id:'52580545001213',name:'Retention - Frontier Bookers'},{id:'52580545014813',name:'Conquesting - Competitor Bookers'},{id:'52580545016413',name:'Active Searchers'}]},
+  {id:'G4',name:'Allegiant Air',code:'G4',emoji:'🟠',region:'US Carriers',pillars:[{id:'52580545030813',name:'Retention - Allegiant Bookers'},{id:'52580545042213',name:'Conquesting - Competitor Bookers'},{id:'52580545048813',name:'Active Searchers'}]},
+  {id:'HA',name:'Hawaiian Airlines',code:'HA',emoji:'🌺',region:'US Carriers',pillars:[{id:'52580545050813',name:'Retention - Hawaiian Bookers'},{id:'52580545057813',name:'Conquesting - Competitor Bookers'},{id:'52580545070213',name:'Active Searchers'}]},
+  {id:'OO',name:'SkyWest Airlines',code:'OO',emoji:'⚪',region:'US Carriers',pillars:[{id:'',name:'Retention'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+  {id:'YX',name:'Republic Airways',code:'YX',emoji:'⚫',region:'US Carriers',pillars:[{id:'52580548939613',name:'Retention - Republic Bookers'},{id:'52580548998613',name:'Conquesting - Competitor Bookers'},{id:'52580549112213',name:'Active Searchers'}]},
+  {id:'MQ',name:'Envoy Air',code:'MQ',emoji:'🔷',region:'US Carriers',pillars:[{id:'52580549161813',name:'Retention - Envoy Bookers'},{id:'52580549169413',name:'Conquesting - Competitor Bookers'},{id:'52580549208413',name:'Active Searchers'}]},
+  {id:'OH',name:'PSA Airlines',code:'OH',emoji:'🔶',region:'US Carriers',pillars:[{id:'',name:'Retention'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+  {id:'YV',name:'Mesa Airlines',code:'YV',emoji:'🏔',region:'US Carriers',pillars:[{id:'52580549218413',name:'Retention - Mesa Bookers'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+  {id:'MX',name:'Breeze Airways',code:'MX',emoji:'🍃',region:'US Carriers',pillars:[{id:'52580548771413',name:'Retention - Breeze Bookers'},{id:'52580548781813',name:'Conquesting - Competitor Bookers'},{id:'52580548784413',name:'Active Searchers'}]},
+  {id:'XP',name:'Avelo Airlines',code:'XP',emoji:'🟣',region:'US Carriers',pillars:[{id:'',name:'Retention'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+  {id:'SY',name:'Sun Country Airlines',code:'SY',emoji:'☀',region:'US Carriers',pillars:[{id:'52580545076813',name:'Retention - Sun Country Bookers'},{id:'52580545078613',name:'Conquesting - Competitor Bookers'},{id:'52580545083213',name:'Active Searchers'}]},
+  {id:'9K',name:'Cape Air',code:'9K',emoji:'🌊',region:'US Carriers',pillars:[{id:'',name:'Retention'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+  {id:'3M',name:'Silver Airways',code:'3M',emoji:'🥈',region:'US Carriers',pillars:[{id:'52580548837813',name:'Retention - Silver Bookers'},{id:'52580548857813',name:'Conquesting - Competitor Bookers'},{id:'52580548878613',name:'Active Searchers'}]},
+  {id:'QR',name:'Qatar Airways',code:'QR',emoji:'🇶🇦',region:'International',pillars:[{id:'52580545085813',name:'Retention - Qatar Bookers'},{id:'52580545088413',name:'Conquesting - Competitor Bookers'},{id:'52580545089013',name:'Active Searchers'}]},
+  {id:'SQ',name:'Singapore Airlines',code:'SQ',emoji:'🇸🇬',region:'International',pillars:[{id:'52580545092813',name:'Retention - SQ Bookers'},{id:'52580545098013',name:'Conquesting - Competitor Bookers'},{id:'52580545111213',name:'Active Searchers'}]},
+  {id:'CX',name:'Cathay Pacific',code:'CX',emoji:'🇭🇰',region:'International',pillars:[{id:'52580545112413',name:'Retention - CX Bookers'},{id:'52580545116413',name:'Conquesting - Competitor Bookers'},{id:'52580545126813',name:'Active Searchers'}]},
+  {id:'EK',name:'Emirates',code:'EK',emoji:'🇦🇪',region:'International',pillars:[{id:'52580545144813',name:'Retention - Emirates Bookers'},{id:'52580545145813',name:'Conquesting - Competitor Bookers'},{id:'52580545150613',name:'Active Searchers'}]},
+  {id:'NH',name:'ANA',code:'NH',emoji:'🇯🇵',region:'International',pillars:[{id:'52580546452613',name:'Retention - ANA Bookers'},{id:'52580546467213',name:'Conquesting - Competitor Bookers'},{id:'52580546490813',name:'Active Searchers'}]},
+  {id:'TK',name:'Turkish Airlines',code:'TK',emoji:'🇹🇷',region:'International',pillars:[{id:'52580545183013',name:'Retention - TK Bookers'},{id:'52580545197613',name:'Conquesting - Competitor Bookers'},{id:'52580545205013',name:'Active Searchers'}]},
+  {id:'KE',name:'Korean Air',code:'KE',emoji:'🇰🇷',region:'International',pillars:[{id:'52580546520613',name:'Retention - KE Bookers'},{id:'52580546535613',name:'Conquesting - Competitor Bookers'},{id:'52580546552013',name:'Active Searchers'}]},
+  {id:'AF',name:'Air France',code:'AF',emoji:'🇫🇷',region:'International',pillars:[{id:'52580546568213',name:'Retention - AF Bookers'},{id:'52580546587213',name:'Conquesting - Competitor Bookers'},{id:'52580546606813',name:'Active Searchers'}]},
+  {id:'JL',name:'Japan Airlines',code:'JL',emoji:'🇯🇵',region:'International',pillars:[{id:'52580546639613',name:'Retention - JAL Bookers'},{id:'52580546661013',name:'Conquesting - Competitor Bookers'},{id:'52580546674813',name:'Active Searchers'}]},
+  {id:'HU',name:'Hainan Airlines',code:'HU',emoji:'🇨🇳',region:'International',pillars:[{id:'52580546692613',name:'Retention - HU Bookers'},{id:'52580546729213',name:'Conquesting - Competitor Bookers'},{id:'52580546858213',name:'Active Searchers'}]},
+  {id:'LH',name:'Lufthansa',code:'LH',emoji:'🇩🇪',region:'International',pillars:[{id:'52580545207413',name:'Retention - LH Bookers'},{id:'52580545223413',name:'Conquesting - Competitor Bookers'},{id:'52580545240013',name:'Active Searchers'}]},
+  {id:'BA',name:'British Airways',code:'BA',emoji:'🇬🇧',region:'International',pillars:[{id:'52580545258613',name:'Retention - BA Bookers'},{id:'52580545264213',name:'Conquesting - Competitor Bookers'},{id:'52580546404613',name:'Active Searchers'}]},
+  {id:'QF',name:'Qantas',code:'QF',emoji:'🇦🇺',region:'International',pillars:[{id:'52580546918413',name:'Retention - QF Bookers'},{id:'52580546969013',name:'Conquesting - Competitor Bookers'},{id:'52580546989213',name:'Active Searchers'}]},
+  {id:'EY',name:'Etihad Airways',code:'EY',emoji:'🇦🇪',region:'International',pillars:[{id:'52580547054613',name:'Retention - EY Bookers'},{id:'52580547165413',name:'Conquesting - Competitor Bookers'},{id:'52580547350613',name:'Active Searchers'}]},
+  {id:'AC',name:'Air Canada',code:'AC',emoji:'🇨🇦',region:'International',pillars:[{id:'52580547514413',name:'Retention - AC Bookers'},{id:'52580547929213',name:'Conquesting - Competitor Bookers'},{id:'52580548187013',name:'Active Searchers'}]},
+  {id:'LX',name:'SWISS',code:'LX',emoji:'🇨🇭',region:'International',pillars:[{id:'52580548317013',name:'Retention - LX Bookers'},{id:'52580548402013',name:'Conquesting - Competitor Bookers'},{id:'52580548548013',name:'Active Searchers'}]},
+  {id:'BR',name:'EVA Air',code:'BR',emoji:'🇹🇼',region:'International',pillars:[{id:'52580548584613',name:'Retention - EVA Bookers'},{id:'52580548604813',name:'Conquesting - Competitor Bookers'},{id:'52580548631213',name:'Active Searchers'}]},
+  {id:'KL',name:'KLM',code:'KL',emoji:'🇳🇱',region:'International',pillars:[{id:'52580548649013',name:'Retention - KLM Bookers'},{id:'52580548691013',name:'Conquesting - Competitor Bookers'},{id:'52580548714813',name:'Active Searchers'}]},
+  {id:'NZ',name:'Air New Zealand',code:'NZ',emoji:'🇳🇿',region:'International',pillars:[{id:'52580548727213',name:'Retention - NZ Bookers'},{id:'52580548744213',name:'Conquesting - Competitor Bookers'},{id:'52580548759213',name:'Active Searchers'}]},
+  {id:'IB',name:'Iberia',code:'IB',emoji:'🇪🇸',region:'International',pillars:[{id:'',name:'Retention'},{id:'',name:'Conquesting'},{id:'',name:'Active Searchers'}]},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let trendChart=null,tihChart=null,currentTrendMode='180d',currentTab='flights',currentId=null,isTIH=false,currentSeg=null,currentGeo='all';
+let S={custom:[],snapshots:{},trend:{},brandData:{},pillars:{},tihData:{},tihTrend:[]};
+// Safety: ensure critical objects are always initialised
+function ensureState(){
+  if(!S.tihData)S.tihData={};
+  if(!S.brandData)S.brandData={};
+  if(!S.pillars)S.pillars={};
+  if(!S.snapshots)S.snapshots={};
+  if(!S.trend)S.trend={};
+  if(!S.tihTrend)S.tihTrend=[];
+  if(!S.custom)S.custom=[];
+
+  // Seed confirmed live values as baseline — updated by Refresh Dashboard
+  // These ensure the dashboard never shows <1K on first load
+  const SEEDS = {
+    // ✈ FLIGHTS
+    '52579957075213':1450000,  // Kayak (1.3M-1.6M confirmed)
+    '52580543758613':205000,   // Agoda
+    '52580597131813':175000,   // Wyndham
+    '52580543727013':111000,   // Wego
+    '52580543811413':70000,    // eDreams ES
+    '52580543658813':34000,    // Spirit
+    '52580543547413':23300,    // eDreams US
+    '52580543583613':11300,    // eDreams AU
+    '52580543796413':7500,     // Vueling
+    '52581700856213':25700,    // eDreams AR
+    '52581700824813':27000,    // eDreams IT
+    '52581700883613':22000,    // eDreams ZA
+    '52581700850213':15550,    // eDreams MX
+    // 🏨 HOTELS
+    '52579957092813':940000,   // Kayak (880K-1.0M confirmed)
+    '52580543837813':133000,   // Agoda
+    '52580543847413':204000,   // Wyndham
+    '52580543858613':6450,     // Wego
+    '52581700902813':5750,     // eDreams IT
+    '52581701012813':1950,     // eDreams ZA
+    '52582706352813':2200,     // eDreams ES
+    // 🚗 CARS
+    '52579957101613':108000,   // Kayak (99K-117K confirmed)
+    // 🚢 CRUISES
+    '52579957105613':5850,     // Kayak (confirmed live)
+    '52580544022613':2850,     // Agoda (confirmed live)
+    // 🎯 ACTIVITIES
+    '52579986786013':6500,     // Kayak activities (confirmed 6K-7K)
+    '52580544071213':47000,    // Agoda original (confirmed 43K-51K)
+    '52582933946413':6650,     // Agoda new (confirmed 6K-7.2K)
+  };
+  Object.entries(SEEDS).forEach(([id,val])=>{
+    if(!S.tihData[id]) S.tihData[id]=val;
+  });
+}
+
+// ── STORAGE ───────────────────────────────────────────────────────────────
+function save(){
+  try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){console.warn('Save failed:',e);}
+}
+
+function load(){
+  try{
+    // Try current key first, then fall back to older keys to preserve historical data
+    let r=localStorage.getItem(SK);
+    if(!r) r=localStorage.getItem('nav_v7');
+    if(!r) r=localStorage.getItem('nav_v6');
+    if(!r) r=localStorage.getItem('nav_v5');
+    if(r){const s=JSON.parse(r);Object.assign(S,s);S.custom=s.custom||[];}
+  }catch(e){console.warn('Load failed:',e);}
+  ensureState();
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function allAirlines(){
+  const ids=AIRLINES.map(a=>a.id);
+  return[...AIRLINES,...(S.custom||[]).filter(a=>!ids.includes(a.id))];
+}
+function allAirlinesOnly(){
+  // Excludes brand entries — used for pillar pulls
+  return allAirlines().filter(a=>!a.isBrand);
+}
+function fmt(n){if(!n||n<=1000)return'<1K';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1000)return Math.round(n/1000)+'K';return String(Math.round(n));}
+function pillarBadge(n){if(n>100000)return['Very High','badge-pop'];if(n>10000)return['High','badge-pop'];if(n>1000)return['Mid','badge-mid'];return['Populating','badge-low'];}
+function volBadge(n){if(n>100000)return['Very High','vol-pop'];if(n>50000)return['High','vol-high'];if(n>5000)return['Mid','vol-mid'];return['Populating','vol-low'];}
+function setStatus(msg,type){const s=document.getElementById('statusStrip');if(!s)return;s.className='status-strip'+(type?' '+type:'');document.getElementById('statusText').textContent=msg;}
+function el(id){return document.getElementById(id);}
+
+
+function exportData() {
+  const btn = el('exportBtn');
+  if(btn) btn.textContent = '⏳ Exporting...';
+
+  try {
+    // Build CSV content for each data type
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0,10);
+    let csv = '';
+
+    // ── Sheet 1: TIH Monthly Trend ──
+    csv += 'NAVIGATOR INTELLIGENCE DASHBOARD - DATA EXPORT\n';
+    csv += `Export Date:,${dateStr}
+`;
+    csv += `Pixel Collection Start:,26 Apr 2026
+`;
+    csv += `Providers:,19
+`;
+    csv += `Airlines Configured:,40
+
+`;
+
+    csv += 'TRAVEL INTELLIGENCE HUB - MONTHLY TREND\n';
+    csv += 'Month,Flights MAU,Hotels MAU,Cars MAU,Cruises MAU,Activities MAU,Total MAU\n';
+    (S.tihTrend || []).forEach(t => {
+      const total = (t.flights||0)+(t.hotels||0)+(t.cars||0)+(t.cruises||0)+(t.activities||0);
+      csv += `${t.month},${t.flights||0},${t.hotels||0},${t.cars||0},${t.cruises||0},${t.activities||0},${total}
+`;
+    });
+
+    csv += '\n\nAIRLINE SNAPSHOT HISTORY\n';
+    csv += 'Airline,IATA Code,Month,Flights MAU,Hotels MAU,Cars MAU,Cruises MAU,Activities MAU\n';
+    allAirlines().forEach(a => {
+      const snaps = S.snapshots[a.id] || [];
+      snaps.forEach(s => {
+        csv += `${a.name},${a.code},${s.month},${s.flights||0},${s.hotels||0},${s.cars||0},${s.cruises||0},${s.activities||0}
+`;
+      });
+    });
+
+    csv += '\n\nAIRLINE STRATEGY PILLARS - LATEST REACH\n';
+    csv += 'Airline,IATA Code,Region,Pillar 1 (Retention) ID,Pillar 1 MAU,Pillar 2 (Conquesting) ID,Pillar 2 MAU,Pillar 3 (Active Searchers) ID,Pillar 3 MAU\n';
+    allAirlines().forEach(a => {
+      const p1 = a.pillars[0] || {};const p2 = a.pillars[1] || {};const p3 = a.pillars[2] || {};
+      csv += `${a.name},${a.code},${a.region||''},${p1.id||''},${p1.id?S.pillars[p1.id]||0:''},${p2.id||''},${p2.id?S.pillars[p2.id]||0:''},${p3.id||''},${p3.id?S.pillars[p3.id]||0:''}
+`;
+    });
+
+    csv += '\n\nBRAND AUDIENCE REACH - LATEST SNAPSHOT\n';
+    csv += 'Category,Brand,Audience ID,MAU,Daily Est.\n';
+    Object.entries(BRAND_IDS).forEach(([cat, brands]) => {
+      brands.forEach(b => {
+        const mau = S.brandData[b.id] || 0;
+        csv += `${cat},${b.name},${b.id},${mau},${mau>0?Math.round(mau/30):0}
+`;
+      });
+    });
+
+    csv += '\n\nPREMIUM SIGNAL AUDIENCES - LATEST REACH\n';
+    csv += 'Signal Type,Audience Name,Provider,Audience ID,MAU\n';
+    Object.entries(PREMIUM).forEach(([type, audiences]) => {
+      audiences.forEach(a => {
+        const mau = S.tihData[a.id] || a.seed || 0;
+        csv += `${type},${a.name},${a.provider},${a.id},${mau}
+`;
+      });
+    });
+
+    // Download
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const month = now.toLocaleDateString('en-US',{month:'short',year:'numeric'}).replace(' ','-');
+    link.href = url;
+    link.download = `Navigator-Intelligence-Export-${month}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setStatus(`Export downloaded - Navigator-Intelligence-Export-${month}.csv`,'ok');
+  } catch(e) {
+    setStatus('Export failed: '+e.message,'err');
+    console.error('Export error:',e);
+  }
+
+  if(btn){
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v9M3 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 11h12" stroke-linecap="round"/></svg> Export XLS';
+  }
+}
+
+async function runSnapshot(){
+  if(!checkApiKey())return;
+  const btn=el('refreshBtn');if(!btn)return;
+  btn.classList.add('loading');btn.textContent='Fetching...';
+  try{
+    setStatus('Pulling all TIH segment data across 19 providers...','');
+    const allSegIds=[...new Set([
+      ...Object.values(MAX_IDS).flatMap(obj=>Object.values(obj)),
+      ...Object.values(SUBCATS).flatMap(cat=>cat.flatMap(sc=>sc.ids)),
+      ...ROUTES.domestic.map(r=>r.id),
+      ...Object.values(BRAND_DRILL).flatMap(cat=>cat.flatMap(b=>b.ids)),
+      ...Object.values(BRAND_PILLARS).flatMap(seg=>Object.values(seg).filter(b=>b.pillars).flatMap(b=>b.pillars.map(p=>p.id))),
+      ...ROUTES.international.map(r=>r.id),
+      ...LEAD_TIMES.map(lt=>lt.id),
+    ])];
+    const tihData=await callMCP(allSegIds);
+    if(Object.keys(tihData).length===0){
+      setStatus('MCP returned no data - retrying brand data pull...','');
+      // Don't hard stop - try to at least pull brand data
+    }
+    S.tihData={...S.tihData,...tihData};
+
+    setStatus('Pulling brand data...','');
+    const brandIds=[...new Set(Object.values(BRAND_IDS).flat().map(b=>b.id))];
+    const brands=await callMCP(brandIds);
+    S.brandData={...S.brandData,...brands};
+
+    const month=new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'});
+    const entry={month,ts:Date.now(),
+      flights:Object.values(MAX_IDS.flights).reduce((a,id)=>a+(tihData[id]||0),0),
+      hotels:Object.values(MAX_IDS.hotels).reduce((a,id)=>a+(tihData[id]||0),0),
+      cars:Object.values(MAX_IDS.cars).reduce((a,id)=>a+(tihData[id]||0),0),
+      cruises:Object.values(MAX_IDS.cruises).reduce((a,id)=>a+(tihData[id]||0),0),
+      activities:Object.values(MAX_IDS.activities).reduce((a,id)=>a+(tihData[id]||0),0),
+    };
+    if(!S.tihTrend)S.tihTrend=[];
+    S.tihTrend.push(entry);if(S.tihTrend.length>24)S.tihTrend=S.tihTrend.slice(-24);
+
+    // Also capture 30D snapshot for seasonality/trend view
+    const get30D=(seg)=>Object.values(IDS_30D[seg]||{}).reduce((a,id)=>a+(tihData[id]||0),0);
+    const entry30={month,ts:Date.now(),
+      flights:get30D('kayak')||tihData[IDS_30D.kayak.flights]||0,
+      hotels:(tihData[IDS_30D.kayak.hotels]||0)+(tihData[IDS_30D.wyndham?.hotels]||0),
+      cars:tihData[IDS_30D.kayak.cars]||0,
+      cruises:tihData[IDS_30D.kayak.cruises]||0,
+      activities:tihData[IDS_30D.kayak.activities]||0,
+    };
+    if(!S.tihTrend30)S.tihTrend30=[];
+    S.tihTrend30.push(entry30);if(S.tihTrend30.length>24)S.tihTrend30=S.tihTrend30.slice(-24);
+
+    // Pull ALL 40 airline pillars + OTA intent IDs on every refresh
+    setStatus('Pulling all 40 airline strategy pillars + OTA intent...','');
+    const allOtaIds=[...new Set(Object.values(OTA_INTENT_IDS).flatMap(o=>Object.values(o)))];
+    const allPillarIds=[...new Set([
+      ...allAirlines().flatMap(a=>a.pillars.map(p=>p.id).filter(Boolean)),
+      ...allOtaIds
+    ])];
+    if(allPillarIds.length){
+      const pillars=await callMCP(allPillarIds);
+      S.pillars={...S.pillars,...pillars};
+    }
+
+    // Save intent trend for current airline if one is selected
+    if(currentId){
+      const intentEntry={month,ts:Date.now(),
+        flights:tihData[INTENT_IDS.flights]||0,
+        hotels:tihData[INTENT_IDS.hotels]||0,
+        cars:tihData[INTENT_IDS.cars]||0,
+        cruises:tihData[INTENT_IDS.cruises]||0,
+        activities:tihData[INTENT_IDS.activities]||0
+      };
+      if(!S.trend[currentId])S.trend[currentId]=[];
+      S.trend[currentId].push(intentEntry);
+      if(S.trend[currentId].length>12)S.trend[currentId]=S.trend[currentId].slice(-12);
+      if(!S.snapshots[currentId])S.snapshots[currentId]=[];
+      S.snapshots[currentId].unshift(intentEntry);
+      if(S.snapshots[currentId].length>24)S.snapshots[currentId]=S.snapshots[currentId].slice(0,24);
+    }
+
+    save();
+    if(isTIH){
+      renderTIHData();
+      renderPremiumSignals();
+    } else {
+      renderMetrics();
+      renderAirlineTrend();
+      renderBrandTable(currentTab);
+      renderHistory();
+      // Update pillar cards directly instead of calling selectAirline (avoids re-rendering entire view)
+      if(currentId){
+        const a=allAirlines().find(x=>x.id===currentId);
+        if(a){
+          a.pillars.forEach((p,i)=>{
+            const n=i+1;
+            const mau=p.id?(S.pillars[p.id]||0):0;
+            const pm=el('p'+n+'m');const pd=el('p'+n+'d');const pb=el('p'+n+'b');
+            if(pm)pm.textContent=p.id?fmt(mau):'—';
+            if(pd)pd.textContent=mau>1000?('~'+Math.round(mau/30)+'/day'):'';
+            const[lbl,cls]=pillarBadge(mau);
+            if(pb){pb.textContent=p.id?lbl:'Setup required';pb.className='pc-badge '+(p.id?cls:'badge-low');}
+          });
+          // Update Pillar 4 OTA
+          const otaIds=OTA_INTENT_IDS[a.code]||{};
+          const otaMau=Object.values(otaIds).reduce((sum,id)=>sum+(S.pillars[id]||0),0);
+          const p4m=el('p4m');const p4d=el('p4d');const p4b=el('p4b');
+          if(p4m)p4m.textContent=fmt(otaMau);
+          if(p4d)p4d.textContent=otaMau>1000?('~'+Math.round(otaMau/30)+'/day'):'';
+          if(p4b){const[lbl,cls]=pillarBadge(otaMau);p4b.textContent=lbl;p4b.className='pc-badge '+cls;}
+        }
+      }
+    }
+    setStatus('Dashboard refreshed - '+month+' - all 19 providers + all 40 airline pillars','ok');
+    const lrl=el('lastRunLabel');if(lrl)lrl.textContent=`Last run: ${month}`;
+  }catch(e){
+    console.warn('Snapshot error:',e);
+    setStatus('Snapshot error - check your internet connection and try again','err');
+  }
+  btn.classList.remove('loading');
+  btn.innerHTML='<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v3M7 10v3M1 7h3M10 7h3" stroke-linecap="round"/><circle cx="7" cy="7" r="3"/></svg> Refresh Dashboard';
+}
+
+// ── SCALE MODE ────────────────────────────────────────────────────────────
+function getSegMAU(seg,geoId){
+  if(!seg)return 0;
+  const geo=GEOS.find(g=>g.id===geoId)||GEOS[0];
+  const ids=MAX_IDS[seg]||{};
+  const segTotal=(geo.providers||[]).reduce((acc,p)=>acc+(ids[p]?(S.tihData[ids[p]]||0):0),0);
+  // Fall back to brand sum if segment IDs still populating
+  if(segTotal<=1000&&S.brandData&&BRAND_IDS[seg]){
+    const brandTotal=(BRAND_IDS[seg]||[]).reduce((acc,b)=>acc+(S.brandData[b.id]||0),0);
+    if(brandTotal>segTotal)return brandTotal;
+  }
+  return segTotal;
+}
+
+function clearGeo(){selectGeo('all');}
+
+// ── TIH ───────────────────────────────────────────────────────────────────
+function showTIH(){
+  isTIH=true;
+  const tv=el('tihView');const av=el('airlineView');
+  if(tv)tv.style.display='block';if(av)av.style.display='none';
+  const btn=el('tihBtn');if(btn)btn.classList.add('active');
+
+  const sn=el('selName');if(sn)sn.textContent='Brand Level Intelligence →';
+  currentId=null;
+  setStatus('Travel Intelligence Hub - total addressable travel market across all 19 providers','ok');
+  renderTIHData();
+  renderPremiumSignals();
+}
+
+function toggleTIH(){if(isTIH)return;showTIH();}
+
+function renderTIHData(){
+  if(renderTIHData._running)return; renderTIHData._running=true; try{
+  const segs=['flights','hotels','cars','cruises','activities'];
+  let total=0;
+  segs.forEach(k=>{total+=getSegMAU(k,currentGeo);});
+  const te=el('tih-total');if(te)te.textContent=fmt(total);
+  renderCategoryRows();
+  if(currentSeg){renderGeoTable(currentSeg);renderSegBrands(currentSeg);}
+  renderTIHTrend();
+  }finally{renderTIHData._running=false;}
+}
+
+// ── CATEGORY ROWS ─────────────────────────────────────────────────────────
+function renderCategoryRows(){
+  if(renderCategoryRows._running)return; renderCategoryRows._running=true;
+  try{
+  const container=el('categoryRows');if(!container)return;
+  const segs=[
+    {key:'flights',icon:'✈',name:'Flights',color:'#4fa3e8'},
+    {key:'hotels',icon:'🏨',name:'Hotels',color:'#00d4c8'},
+    {key:'cars',icon:'🚗',name:'Car Rentals',color:'#f0a840'},
+    {key:'cruises',icon:'🚢',name:'Cruises',color:'#ff2d9b'},
+    {key:'activities',icon:'🎯',name:'Activities',color:'#7b2fff'},
+  ];
+  // Build rows using DOM to avoid template literal quote escaping issues
+  const rows = segs.map(seg=>{
+    const totalMau=getSegMAU(seg.key,currentGeo)||0;
+    // Hotels and cars use multi-provider BRAND_DRILL for accurate brand MAU
+    const useDrill = (seg.key === 'hotels' || seg.key === 'cars') && BRAND_DRILL[seg.key];
+    const brands = useDrill
+      ? BRAND_DRILL[seg.key].map(b=>({id:b.ids[0],name:b.icon+' '+b.name,mau:b.ids.reduce((s,id)=>s+(S.tihData[id]||S.brandData[id]||0),0)}))
+      : (BRAND_IDS[seg.key]||[]).map(b=>({...b,mau:S.brandData[b.id]||0}));
+    const topBrands=[...brands].sort((a,b)=>b.mau-a.mau).slice(0,3);
+    const displayItems=seg.key==='activities'
+      ?(SUBCATS.activities||[]).map(sc=>({name:sc.icon+' '+sc.name,mau:sc.ids.reduce((a,id)=>a+(S.tihData[id]||0),0)})).sort((a,b)=>b.mau-a.mau).slice(0,3)
+      :topBrands.map(b=>({name:b.name,mau:b.mau}));
+    const isActive=currentSeg===seg.key;
+
+    // Build brand items HTML safely
+    let brandsHtml='';
+    if(displayItems.length>0){
+      brandsHtml=displayItems.map((item,i)=>{
+        const[bl,bc]=volBadge(item.mau);
+        const arrow=i===0?'<span style="color:'+seg.color+';margin-right:3px;font-size:9px">&#9650;</span>':'';
+        return '<div class="cat-brand-item"><div class="cat-brand-left"><div class="cat-brand-name">'+arrow+item.name+'</div><div class="cat-brand-vol '+bc+'">'+bl+'</div></div><div class="cat-brand-mau">'+fmt(item.mau)+'</div></div>';
+      }).join('');
+    } else {
+      brandsHtml='<div class="cat-empty">Run snapshot to load brand data &#8594;</div>';
+    }
+
+    return '<div class="cat-row'+(isActive?' active':'')+'" style="--cat-color:'+seg.color+'" data-seg="'+seg.key+'">'
+      +'<div class="cat-label"><div class="cat-icon">'+seg.icon+'</div><div class="cat-name">'+seg.name+'</div></div>'
+      +'<div class="cat-mau-block"><div class="cat-mau" style="color:'+seg.color+'">'+fmt(totalMau)+'</div><div class="cat-mau-label">Total MAU</div></div>'
+      +'<div class="cat-brands">'+brandsHtml+'</div>'
+      +'<div class="cat-arrow">&#8250;</div>'
+      +'</div>';
+  });
+  container.innerHTML=rows.join('');
+  // Attach click handlers after DOM insertion
+  container.querySelectorAll('.cat-row').forEach(row=>{
+    row.addEventListener('click',function(){selectSeg(this.getAttribute('data-seg'));});
+  });
+  }finally{renderCategoryRows._running=false;}
+}
+function selectSeg(seg){
+  if(selectSeg._running)return; selectSeg._running=true;
+  try{
+  currentSeg=seg;
+  const icons={flights:'✈',hotels:'🏨',cars:'🚗',cruises:'🚢',activities:'🎯'};
+  const labels={flights:'Flights',hotels:'Hotels',cars:'Car Rentals',cruises:'Cruises',activities:'Activities'};
+  const drill=el('segDrill');const title=el('segDrillTitle');const badge=el('segDrillBadge');
+  if(!drill)return;
+  const totalMau=getSegMAU(seg,currentGeo);
+  if(title)title.textContent=`${icons[seg]} ${labels[seg]} - Segment Detail`;
+  if(badge)badge.textContent=fmt(totalMau)+' MAU';
+  drill.style.display='block';
+  drill.scrollIntoView({behavior:'smooth',block:'nearest'});
+  // Reset to brands tab
+  document.querySelectorAll('.seg-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.seg-panel').forEach(p=>p.classList.remove('active'));
+  const firstTab=document.querySelector('.seg-tab');
+  const firstPanel=el('panel-brands');
+  if(firstTab)firstTab.classList.add('active');
+  if(firstPanel)firstPanel.classList.add('active');
+  // Update active row highlight directly (avoid recursive loop with renderCategoryRows)
+  document.querySelectorAll('.cat-row').forEach(r=>{
+    r.classList.toggle('active', r.getAttribute('data-seg')===seg);
+  });
+  renderSegBrands(seg);
+  renderGeoTable(seg);
+  renderSegProviders(seg);
+  }finally{selectSeg._running=false;}
+}
+function closeDrill(){
+  currentSeg=null;
+  const drill=el('segDrill');if(drill)drill.style.display='none';
+  renderCategoryRows();
+}
+
+function switchSegTab(tabEl,panel){
+  document.querySelectorAll('.seg-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.seg-panel').forEach(p=>p.classList.remove('active'));
+  tabEl.classList.add('active');
+  const pe=el('panel-'+panel);if(pe)pe.classList.add('active');
+  if(panel==='premium'){renderPremiumSignals();renderSearchIntelligence();}
+}
+
+function renderSegBrands(seg){
+  if(!seg)return;
+  const ss=el('subcatSection');const sg=el('subcatGrid');const sl=el('subcatLabel');const bd=el('segBrandBreakdown');
+  if(!bd)return;
+  const subcats=SUBCATS[seg];
+  const segColors={flights:'#4fa3e8',hotels:'#00d4c8',cars:'#f0a840',cruises:'#ff2d9b',activities:'#7b2fff'};
+  const color=segColors[seg]||'var(--accent)';
+  if(subcats&&subcats.length&&ss&&sg){
+    ss.style.display='block';
+    const labels={flights:'Flight Segments',hotels:'Hotel Segments',cars:'Car Rental Types',cruises:'Cruise Lines',activities:'Activity Types'};
+    if(sl)sl.textContent=labels[seg]||'Breakdown';
+    sg.innerHTML=subcats.map(sc=>{
+      const mau=sc.ids.reduce((a,id)=>a+(S.tihData[id]||S.brandData[id]||0),0);
+      const[lbl,cls]=volBadge(mau);
+      return`<div class="subcat-card" style="--sub-color:${color}"><div class="sc-icon">${sc.icon}</div><div class="sc-name">${sc.name}</div><div class="sc-desc">${sc.desc}</div><div class="sc-mau">${fmt(mau)}</div><div class="sc-daily">${mau>1000?'~'+Math.round(mau/30)+'/day':''}</div><div class="sc-badge ${cls}">${lbl}</div></div>`;
+    }).join('');
+  } else if(ss){ss.style.display='none';}
+  const brands=seg==='activities'?[]:(BRAND_IDS[seg]||[]);
+  if(brands.length===0&&seg==='activities'){
+    bd.innerHTML='<div class="empty-state" style="padding:12px;">Activity subcategories shown above</div>';return;
+  }
+  const sorted=[...brands].map(b=>({...b,mau:S.brandData[b.id]||0})).sort((a,b)=>b.mau-a.mau);
+  bd.innerHTML=`<table class="data-table"><thead><tr><th>#</th><th>Brand</th><th>MAU</th><th>Daily est.</th><th>Volume</th></tr></thead><tbody>${sorted.map((b,i)=>{const[lbl,cls]=volBadge(b.mau);return`<tr><td style="color:var(--text-3)">#${i+1}</td><td style="font-weight:600">${b.name}</td><td>${fmt(b.mau)}</td><td style="color:var(--text-3)">${b.mau>1000?Math.round(b.mau/30):'—'}</td><td><span class="vol-badge ${cls}">${lbl}</span></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderGeoTable(seg){
+  const container=el('geoTableContent');if(!container)return;
+  const ids=MAX_IDS[seg]||{};
+  const rows=GEOS.filter(g=>g.id!=='all').map(g=>{
+    const mau=g.providers.reduce((acc,p)=>acc+(ids&&ids[p]?(S.tihData[ids[p]]||0):0),0);
+    return{...g,mau};
+  }).sort((a,b)=>b.mau-a.mau);
+  const maxMau=(rows[0]?.mau)||1;
+  const totalMau=rows.reduce((a,r)=>a+r.mau,0);
+  const colors={us:'#4fa3e8',europe:'#00d4c8',apac:'#f0a840',latam:'#ff2d9b',mea:'#7b2fff',canada:'#00d4c8'};
+  container.innerHTML=`<table class="data-table"><thead><tr><th>Region</th><th>Providers</th><th>MAU</th><th>Share</th><th style="width:100px">Scale</th></tr></thead><tbody>${rows.map(r=>{
+    const pct=totalMau>0?Math.round(r.mau/totalMau*100):0;
+    const barPct=maxMau>0?Math.round(r.mau/maxMau*100):0;
+    const isP=r.mau<=1000;
+    return`<tr data-geo-id="${r.id}" class="geo-tr" style="cursor:pointer;${isP?'opacity:0.5':''}"><td><span style="margin-right:6px">${r.flag}</span>${r.label}</td><td style="color:var(--text-3);font-size:11px">${r.providers.map(p=>PL[p]).join(', ')}</td><td style="font-weight:700;font-family:var(--font-head)">${isP?'<span style="color:var(--text-3);font-size:11px">Populating</span>':fmt(r.mau)}</td><td style="color:var(--text-3)">${isP?'—':pct+'%'}</td><td>${isP?'<span style="font-size:10px;color:var(--text-3)">↻ 48h</span>':`<div style="display:flex;align-items:center;gap:6px"><div class="geo-bar-wrap"><div class="geo-bar" style="width:${barPct}%;background:${colors[r.id]||'var(--accent)'}"></div></div></div>`}</td></tr>`;
+  }).join('')}</tbody></table>`;
+  // Attach click handlers via event delegation
+  container.querySelectorAll('.geo-tr').forEach(function(tr){
+    tr.addEventListener('click',function(){
+      var id=this.getAttribute('data-geo-id');
+      if(id) selectGeo(id);
+    });
+  });
+}
+
+function renderSegProviders(seg){
+  const container=el('segProviderBreakdown');if(!container)return;
+  const ids=MAX_IDS[seg]||{};
+  const total=Object.values(ids).reduce((a,id)=>a+(S.tihData[id]||0),0);
+  container.innerHTML=`<table class="data-table"><thead><tr><th>Provider</th><th>MAU</th><th>Share</th></tr></thead><tbody>${Object.entries(ids).map(([p,id])=>{
+    const mau=S.tihData[id]||0;const pct=total>0?Math.round(mau/total*100):0;
+    return`<tr><td style="font-weight:600">${PL[p]||p}</td><td>${fmt(mau)}</td><td><div style="display:flex;align-items:center;gap:6px"><div class="geo-bar-wrap"><div class="geo-bar" style="width:${pct}%;background:var(--accent)"></div></div><span style="font-size:10px;color:var(--text-3)">${pct}%</span></div></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ── PREMIUM SIGNALS ───────────────────────────────────────────────────────
+function renderBrandDrill(seg) {
+  // Only applies to hotels and cars
+  if(seg !== 'hotels' && seg !== 'cars') return;
+  const brands = BRAND_DRILL[seg] || [];
+  const bd = document.getElementById('segBrandBreakdown');
+  if(!bd) return;
+
+  const sorted = brands.map(b => ({
+    ...b,
+    mau: b.ids.reduce((sum, id) => sum + (S.tihData[id] || S.brandData[id] || 0), 0)
+  })).sort((a, b) => b.mau - a.mau);
+
+  const total = sorted.reduce((a, b) => a + b.mau, 0);
+  const segColors = {hotels:'#00d4c8', cars:'#f0a840'};
+  const color = segColors[seg];
+
+  bd.innerHTML = `<table class="data-table">
+    <thead><tr><th>#</th><th>Brand</th><th>Providers</th><th>MAU</th><th>Share</th><th>Daily est.</th><th>Volume</th></tr></thead>
+    <tbody>
+    ${sorted.map((b, i) => {
+      const [lbl, cls] = volBadge(b.mau);
+      const pct = total > 0 ? Math.round(b.mau / total * 100) : 0;
+      return `<tr>
+        <td style="color:var(--text-3)">${i === 0 ? '<span style="color:' + color + '">#1</span>' : '#' + (i+1)}</td>
+        <td><span style="margin-right:6px">${b.icon}</span><strong>${b.name}</strong></td>
+        <td style="color:var(--text-3);font-size:11px">${b.providers}</td>
+        <td style="font-family:var(--font-head);font-weight:700;color:${color}">${fmt(b.mau)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="geo-bar-wrap" style="width:60px"><div class="geo-bar" style="width:${pct}%;background:${color}"></div></div>
+            <span style="font-size:10px;color:var(--text-3)">${pct}%</span>
+          </div>
+        </td>
+        <td style="color:var(--text-3)">${b.mau > 1000 ? Math.round(b.mau / 30) : '—'}</td>
+        <td><span class="vol-badge ${cls}">${lbl}</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function renderSearchIntelligence(){
+  const routesDom = document.getElementById('routesSection');
+  const leadDom = document.getElementById('leadTimeSection');
+  if(!routesDom || !leadDom) return;
+
+  // Render domestic routes
+  const domRoutes = ROUTES.domestic.map(r => {
+    const mau = S.tihData[r.id] || 0;
+    const [lbl,cls] = volBadge(mau);
+    return `<div class="route-card">
+      <div class="route-label">${r.icon} ${r.route}</div>
+      <div class="route-desc">${r.label}</div>
+      <div class="route-mau">${fmt(mau)}</div>
+      <div class="route-daily">${mau>1000?'~'+Math.round(mau/30)+'/day':''}</div>
+      <div class="vol-badge ${cls}">${lbl}</div>
+    </div>`;
+  }).join('');
+
+  const intlRoutes = ROUTES.international.map(r => {
+    const mau = S.tihData[r.id] || 0;
+    const [lbl,cls] = volBadge(mau);
+    return `<div class="route-card">
+      <div class="route-label">${r.icon} ${r.route}</div>
+      <div class="route-desc">${r.label}</div>
+      <div class="route-mau">${fmt(mau)}</div>
+      <div class="route-daily">${mau>1000?'~'+Math.round(mau/30)+'/day':''}</div>
+      <div class="vol-badge ${cls}">${lbl}</div>
+    </div>`;
+  }).join('');
+
+  routesDom.innerHTML = `
+    <div class="section-divider" style="margin-bottom:12px;">🇺🇸 Top Domestic Routes</div>
+    <div class="route-grid">${domRoutes}</div>
+    <div class="section-divider" style="margin:14px 0 12px;">🌍 Top International Routes</div>
+    <div class="route-grid">${intlRoutes}</div>`;
+
+  // Render lead times as a visual bar
+  const totalLead = LEAD_TIMES.reduce((a,lt)=>a+(S.tihData[lt.id]||0),0);
+  const leadCards = LEAD_TIMES.map(lt => {
+    const mau = S.tihData[lt.id] || 0;
+    const pct = totalLead > 0 ? Math.round(mau/totalLead*100) : 0;
+    const [lbl,cls] = volBadge(mau);
+    return `<div class="lead-card" style="--lead-color:${lt.color}">
+      <div class="lead-icon">${lt.icon}</div>
+      <div class="lead-window">${lt.window}</div>
+      <div class="lead-label">${lt.label}</div>
+      <div class="lead-desc">${lt.desc}</div>
+      <div class="lead-mau" style="color:${lt.color}">${fmt(mau)}</div>
+      <div class="lead-bar-wrap"><div class="lead-bar" style="width:${pct}%;background:${lt.color}"></div></div>
+      <div class="lead-pct">${pct}% of searchers</div>
+    </div>`;
+  }).join('');
+
+  leadDom.innerHTML = `
+    <div class="section-divider" style="margin-bottom:12px;">⏱ Booking Lead Time — When Are They Planning To Fly?</div>
+    <div class="lead-grid">${leadCards}</div>
+    <div class="premium-note">💡 <strong style="color:var(--accent)">Lead time insight:</strong> Early Bird (6+ months) searchers skew toward premium/business travel. Last Minute skews toward budget and loyalty redemptions. Use this to time your campaign messaging and bid strategy.</div>`;
+}
+
+function renderPremiumSignals(){
+  // Get current segment - default to flights if on TIH with no segment, or use currentSeg
+  const seg = currentSeg || 'flights';
+  const catData = PREMIUM[seg] || PREMIUM.flights;
+
+  // Section labels per category
+  const labels = {
+    flights:    {search:'✈ Flight Search Events',      confirmed:'✅ Confirmed Flight Bookers',    segments:'💎 Premium Flight Segments'},
+    hotels:     {search:'🔍 Hotel Search Intent',       confirmed:'✅ Confirmed Hotel Bookers',      segments:'💎 High Value Hotel Segments'},
+    cars:       {search:'🔍 Car Rental Search Events',  confirmed:'✅ Brand-Specific Bookers',       segments:'💎 High Value Car Segments'},
+    cruises:    {search:'🔍 Cruise Search Events',      confirmed:'✅ Cruise Line Bookers',          segments:'💎 High Value Cruise Segments'},
+    activities: {search:'🔍 Activities Search Events',  confirmed:'✅ Activity Category Bookers',    segments:'💎 Activity Type Segments'},
+  };
+  const lbl = labels[seg] || labels.flights;
+
+  // Update section divider labels
+  const dividers = document.querySelectorAll('#panel-premium .section-divider');
+  if(dividers[1]) dividers[1].textContent = lbl.search;
+  if(dividers[2]) dividers[2].textContent = lbl.confirmed;
+  if(dividers[3]) dividers[3].textContent = lbl.segments;
+
+  function renderCards(key, containerId) {
+    const container = el(containerId);
+    if(!container) return;
+    const items = catData[key] || [];
+    if(!items.length) { container.innerHTML = '<div class="empty-state" style="padding:10px;font-size:11px;">No premium signals for this category yet</div>'; return; }
+    container.innerHTML = items.map(a => {
+      const mau = S.tihData[a.id] || 0;
+      const isLive = !!S.tihData[a.id];
+      const [lbl2,cls] = pillarBadge(mau);
+      return `<div class="premium-card" style="--premium-color:${a.color}">
+        <div style="font-size:18px;margin-bottom:6px">${a.icon}</div>
+        <div style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:3px">Premium Signal</div>
+        <div style="font-family:var(--font-head);font-size:12px;font-weight:600;margin-bottom:3px">${a.name}</div>
+        <div style="font-size:9px;color:var(--text-3);margin-bottom:7px">${a.provider}</div>
+        <div style="font-family:var(--font-head);font-size:20px;font-weight:700;color:${a.color}">${fmt(mau)}</div>
+        <div style="font-size:10px;color:var(--text-3);margin-top:2px">${mau>1000?'~'+Math.round(mau/30)+'/day':''}</div>
+        <div class="pc-badge ${cls}" style="margin-top:5px">${lbl2}</div>
+        ${!isLive?'<div style="font-size:9px;color:var(--text-3);margin-top:3px">↻ Refresh for live data</div>':''}
+      </div>`;
+    }).join('');
+  }
+
+  renderCards('search', 'premiumFlightSearch');
+  renderCards('confirmed', 'premiumConfirmed');
+  renderCards('segments', 'premiumSegments');
+}
+
+// ── TIH TREND ─────────────────────────────────────────────────────────────
+function switchTIHTrendView(mode, btn) {
+  document.querySelectorAll('#trendBtn180,#trendBtn30').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  currentTrendMode = mode;
+  renderTIHTrend();
+}
+
+function renderTIHTrend(){
+  const empty=el('tihChartEmpty');const canvas=el('tihChart');
+  if(!canvas)return;
+  const rawTrend = currentTrendMode==='30d' ? (S.tihTrend30||[]) : (S.tihTrend||[]);
+  const trend = rawTrend.length ? rawTrend : (S.tihTrend||[]);
+  if(!trend.length){if(empty)empty.style.display='flex';return;}
+  if(empty)empty.style.display='none';
+  const modeLabel = currentTrendMode==='30d' ? ' (30d In-Market)' : ' (180d)';
+  const labels=trend.map(t=>t.month+modeLabel.replace(' ',''));
+  const ds=[
+    {label:'Flights',data:trend.map(t=>t.flights),borderColor:'#4fa3e8',backgroundColor:'#4fa3e808',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#4fa3e8'},
+    {label:'Hotels',data:trend.map(t=>t.hotels),borderColor:'#00d4c8',backgroundColor:'#00d4c808',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#00d4c8'},
+    {label:'Cars',data:trend.map(t=>t.cars),borderColor:'#f0a840',backgroundColor:'#f0a84008',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#f0a840'},
+    {label:'Cruises',data:trend.map(t=>t.cruises),borderColor:'#ff2d9b',backgroundColor:'#ff2d9b08',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#ff2d9b'},
+    {label:'Activities',data:trend.map(t=>t.activities),borderColor:'#7b2fff',backgroundColor:'#7b2fff08',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#7b2fff'},
+  ];
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#454870',font:{family:'Inter',size:10},maxRotation:45},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.06)'}},y:{ticks:{color:'#454870',font:{family:'Inter',size:10},callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.06)'}}}};
+  if(tihChart){tihChart.data.labels=labels;tihChart.data.datasets=ds;tihChart.update();return;}
+  tihChart=new Chart(canvas,{type:'line',data:{labels,datasets:ds},options:opts});
+}
+
+// ── AIRLINE ───────────────────────────────────────────────────────────────
+function renderDD(filter=''){
+  const list=el('ddList');if(!list)return;
+  const airlines=allAirlines();
+  const groups={};
+  airlines.forEach(a=>{const g=a.region||'Other';if(!groups[g])groups[g]=[];groups[g].push(a);});
+
+  // Add Hotel Brands group — all hotel brands
+  const allHotelBrands = [
+    ...(BRAND_DRILL.hotels||[]),
+    ...(BRAND_DRILL.hotels||[]).filter(b=>['Wyndham','Airbnb','Hotels.com'].includes(b.name))
+  ].filter((b,i,arr)=>arr.findIndex(x=>x.name===b.name)===i);
+  groups['Hotel Brands'] = allHotelBrands.map(b=>({
+    id:'hotel_'+b.name.toLowerCase().replace(/\s/g,'_'),
+    name:b.name+' Hotels',
+    code:'HTL',
+    emoji:b.icon,
+    region:'Hotel Brands',
+    isBrand:true,
+    brandSeg:'hotels',
+    brandData:b,
+    pillars:[]
+  }));
+
+  // Add Car Rental Brands group — all car brands
+  groups['Car Rental Brands'] = (BRAND_DRILL.cars||[]).map(b=>({
+    id:'car_'+b.name.toLowerCase().replace(/\s/g,'_'),
+    name:b.name+' Car Rental',
+    code:'CAR',
+    emoji:b.icon,
+    region:'Car Rental Brands',
+    isBrand:true,
+    brandSeg:'cars',
+    brandData:b,
+    pillars:[]
+  }));
+
+  list.innerHTML=Object.entries(groups).map(([grp,items])=>{
+    const allHidden=filter&&items.every(a=>!a.name.toLowerCase().includes(filter.toLowerCase())&&!a.code.toLowerCase().includes(filter.toLowerCase()));
+    const opts=items.map(a=>{
+      const hidden=filter&&!a.name.toLowerCase().includes(filter.toLowerCase())&&!a.code.toLowerCase().includes(filter.toLowerCase());
+      const dot = a.isBrand
+        ? '<span style="color:'+a.brandData.color+';font-size:9px;margin-left:3px">●</span>'
+        : (a.pillars.every(p=>p.id)
+            ? '<span style="color:#00d4c8;font-size:9px;margin-left:3px">&#9679;</span>'
+            : '<span style="color:var(--text-3);font-size:9px;margin-left:3px">&#9675;</span>');
+      return '<div class="dd-option'+(a.id===currentId?' active':'')+(hidden?' hidden':'')+'" data-airline-id="'+a.id+'"'+(hidden?' style="display:none"':'')+'>'+
+        '<div class="dd-emoji">'+a.emoji+'</div>'+
+        '<div class="dd-info"><div class="dd-name">'+a.name+dot+'</div><div class="dd-code">'+a.code+'</div></div>'+
+        '<div class="dd-check">&#10003;</div></div>';
+    }).join('');
+    return '<div'+(allHidden?' style="display:none"':'')+'>'+
+      '<div class="dd-group-label">'+grp+'</div>'+opts+'</div>';
+  }).join('');
+
+  list.querySelectorAll('.dd-option').forEach(function(opt){
+    opt.addEventListener('click',function(){
+      var id=this.getAttribute('data-airline-id');
+      if(id) selectAirline(id);
+    });
+  });
+}
+function filterDD(v){renderDD(v);}
+
+function toggleDD(){
+  const btn=el('selectorBtn'),dd=el('dropdown');
+  if(!btn||!dd)return;
+  btn.classList.toggle('open');dd.classList.toggle('open');
+  if(dd.classList.contains('open')){const s=el('ddSearch');if(s){s.focus();s.value='';renderDD();}}
+}
+
+
+function selectGeo(geoId){
+  if(selectGeo._running)return; selectGeo._running=true;
+  try{
+  currentGeo=geoId;
+  const geo=GEOS.find(g=>g.id===geoId)||GEOS[0];
+  const btn=el('geoBtn'),dd=el('geoDropdown');
+  if(btn)btn.classList.remove('open');if(dd)dd.classList.remove('open');
+  const banner=el('geoBanner');
+  if(geoId==='all'){
+    if(btn)btn.classList.remove('active');
+    const gl=el('geoBtnLabel');if(gl)gl.textContent='Geo Breakdown';
+    const gf=el('geoFlag');if(gf)gf.textContent='🌍';
+    if(banner)banner.classList.remove('visible');
+    ['flights','hotels','cars','cruises','activities'].forEach(k=>{const e=el('mg-'+k);if(e)e.textContent='';});
+  }else{
+    if(btn)btn.classList.add('active');
+    const gl=el('geoBtnLabel');if(gl)gl.textContent=geo.label;
+    const gf=el('geoFlag');if(gf)gf.textContent=geo.flag;
+    if(banner){
+      banner.classList.add('visible');
+      const f=el('geoBannerFlag'),t=el('geoBannerTitle'),s=el('geoBannerSub');
+      if(f)f.textContent=geo.flag;
+      if(t){t.textContent=geo.label;t.style.color='var(--purple)';}
+      if(s)s.textContent='Filtered to '+geo.providers.length+' providers';
+    }
+    ['flights','hotels','cars','cruises','activities'].forEach(k=>{
+      const mau=getSegMAU(k,geoId);
+      const e=el('mg-'+k);
+      if(e)e.textContent=mau>0?(geo.flag+' '+fmt(mau)+' in '+geo.label):'';
+    });
+  }
+  renderGeoDD();
+  if(isTIH)renderTIHData();
+  }finally{selectGeo._running=false;}
+}
+function clearGeo(){selectGeo('all');}
+
+function renderGeoDD(){
+  const list=el('geoList');if(!list)return;
+  list.innerHTML=GEOS.map(g=>'<div class="dd-option'+(g.id===currentGeo?' active':'')+'" data-geo-id="'+g.id+'">'+
+    '<div class="dd-emoji">'+g.flag+'</div>'+
+    '<div class="dd-info"><div class="dd-name">'+g.label+'</div><div class="dd-code">'+g.providers.length+' providers</div></div>'+
+    '<div class="dd-check">&#10003;</div></div>').join('');
+  list.querySelectorAll('.dd-option').forEach(function(opt){
+    opt.addEventListener('click',function(){
+      var id=this.getAttribute('data-geo-id');
+      if(id) selectGeo(id);
+    });
+  });
+}
+
+function toggleGeoDD(){
+  const btn=el('geoBtn'),dd=el('geoDropdown');
+  if(!btn||!dd)return;
+  btn.classList.toggle('open');dd.classList.toggle('open');
+}
+
+document.addEventListener('click',e=>{
+  const sw=el('selectorWrap');const gw=el('geoWrap');
+  if(sw&&!sw.contains(e.target)){const btn=el('selectorBtn');const dd=el('dropdown');if(btn)btn.classList.remove('open');if(dd)dd.classList.remove('open');}
+  if(gw&&!gw.contains(e.target)){const btn=el('geoBtn');const dd=el('geoDropdown');if(btn)btn.classList.remove('open');if(dd)dd.classList.remove('open');}
+});
+
+function selectAirline(id){
+  // Handle brand drill-downs (hotels/cars)
+  const allA = allAirlines();
+  // Check if this is a brand entry
+  const brandEntry = [...(BRAND_DRILL.hotels||[]).map(b=>({...b,id:'hotel_'+b.name.toLowerCase().replace(/\s/g,'_'),seg:'hotels'})),
+                      ...(BRAND_DRILL.cars||[]).map(b=>({...b,id:'car_'+b.name.toLowerCase().replace(/\s/g,'_'),seg:'cars'}))
+                     ].find(b=>b.id===id);
+
+  if(brandEntry) {
+    // Show airline view for brands that have pillars, TIH for others
+    const hasPillars = Object.values(BRAND_PILLARS).some(grp => grp[id]);
+    if(hasPillars) {
+      // Use airline view to show the 3 strategy pillars
+      isTIH=false;
+      currentId=id;
+      const tv=el('tihView');const av=el('airlineView');
+      if(tv)tv.style.display='none';if(av)av.style.display='block';
+      const tihBtn=el('tihBtn');if(tihBtn)tihBtn.classList.remove('active');
+      const sn=el('selName');const se=el('selEmoji');
+      if(sn)sn.textContent=brandEntry.name+(brandEntry.seg==='hotels'?' Hotels':' Car Rental');
+      if(se)se.textContent=brandEntry.emoji;
+      const btn=el('selectorBtn');const dd=el('dropdown');
+      if(btn)btn.classList.remove('open');if(dd)dd.classList.remove('open');
+      // Show client strip
+      const cs=el('clientStrip');if(cs)cs.style.display='flex';
+      const ce=el('cEmoji');const cn=el('cName');const cm=el('cMeta');
+      if(ce)ce.textContent=brandEntry.emoji;
+      if(cn)cn.textContent=brandEntry.name+(brandEntry.seg==='hotels'?' Hotels':' Car Rental');
+      if(cm)cm.textContent=(brandEntry.seg==='hotels'?'Hotel Brand':'Car Rental Brand')+' · Navigator Intelligence';
+      const cp=el('cPillars');
+      const bp2=BRAND_PILLARS[brandEntry.seg][id];
+      const pColors=['#4fa3e8','#f0a840','#00d4c8'];
+      if(cp)cp.innerHTML=bp2.pillars.map((p,i)=>'<div class="pillar-chip"><div class="dot" style="background:'+pColors[i]+'"></div>'+p.name+'</div>').join('');
+      renderDD();
+      renderMetrics();
+      renderAirlineTrend();
+      renderBrandTable(brandEntry.seg);
+      renderHistory();
+    } else {
+      // Fallback — show TIH with drill-down
+      isTIH=true;
+      currentId=id;
+      const tv=el('tihView');const av=el('airlineView');
+      if(tv)tv.style.display='block';if(av)av.style.display='none';
+      const tihBtn=el('tihBtn');if(tihBtn)tihBtn.classList.add('active');
+    }
+    const sn2=el('selName');const se2=el('selEmoji');
+    if(sn2&&!hasPillars)sn2.textContent=brandEntry.name+(brandEntry.seg==='hotels'?' Hotels':' Car Rental');
+    if(se2&&!hasPillars)se2.textContent=brandEntry.emoji;
+    const btn2=el('selectorBtn');const dd2=el('dropdown');
+    if(!hasPillars){if(btn2)btn2.classList.remove('open');if(dd2)dd2.classList.remove('open');}
+    if(hasPillars) {
+    const sn=el('selName');const se=el('selEmoji');
+    if(sn)sn.textContent=brandEntry.name+(brandEntry.seg==='hotels'?' Hotels':' Car Rental');
+    if(se)se.textContent=brandEntry.icon;
+    const btn=el('selectorBtn');const dd=el('dropdown');
+    if(btn)btn.classList.remove('open');if(dd)dd.classList.remove('open');
+    renderDD();
+    // Select the segment and show brand tab
+    currentSeg=brandEntry.seg;
+    renderTIHData();
+    const drill=el('segDrill');
+    const title=el('segDrillTitle');
+    const badge=el('segDrillBadge');
+    const segMau=getSegMAU(brandEntry.seg,'all');
+    if(title)title.textContent=(brandEntry.seg==='hotels'?'🏨':'🚗')+' '+(brandEntry.seg==='hotels'?'Hotels':'Car Rentals')+' — '+brandEntry.name;
+    if(badge)badge.textContent=fmt(segMau)+' MAU';
+    if(drill){drill.style.display='block';drill.scrollIntoView({behavior:'smooth',block:'nearest'});}
+    // Switch to brands tab
+    document.querySelectorAll('.seg-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.seg-panel').forEach(p=>p.classList.remove('active'));
+    const firstTab=document.querySelector('.seg-tab');
+    const firstPanel=el('panel-brands');
+    if(firstTab)firstTab.classList.add('active');
+    if(firstPanel)firstPanel.classList.add('active');
+    renderBrandDrill(brandEntry.seg);
+    // Scroll to specific brand
+    setTimeout(()=>{
+      const rows=document.querySelectorAll('#segBrandBreakdown tr');
+      rows.forEach(row=>{
+        if(row.textContent.includes(brandEntry.name)){
+          row.style.background='rgba(255,255,255,0.05)';
+          row.style.borderLeft='3px solid '+brandEntry.color;
+          row.scrollIntoView({behavior:'smooth',block:'nearest'});
+        }
+      });
+    },200);
+    // Show brand-specific pillars if available
+    // Check all sub-groups in BRAND_PILLARS for this brand
+  const segKey = brandEntry.seg;
+  const allBPGroups = Object.values(BRAND_PILLARS).filter(grp => grp[id]);
+  const bp = allBPGroups.length > 0 ? allBPGroups[0][id] : null;
+    if(bp) {
+      // Show pillar cards with brand pillar data
+      const pt=el('pillarsTitle');const ps=el('pillarsSub');const pc=el('pillarsCode');
+      if(pt)pt.textContent=bp.name+' — Strategy Pillars';
+      if(ps)ps.textContent='Audience reach · Brand intelligence';
+      if(pc)pc.textContent=brandEntry.emoji;
+      bp.pillars.forEach((p,i)=>{
+        const n=i+1;const mau=S.pillars[p.id]||0;
+        const pn=el('p'+n+'n');const pid=el('p'+n+'id');const pm=el('p'+n+'m');const pd=el('p'+n+'d');const pb=el('p'+n+'b');
+        if(pn)pn.textContent=p.name;
+        if(pid)pid.textContent=p.id;
+        if(pm)pm.textContent=fmt(mau);
+        if(pd)pd.textContent=mau>1000?('~'+Math.round(mau/30)+'/day'):'';
+        const[lbl,cls]=pillarBadge(mau);
+        if(pb){pb.textContent=lbl;pb.className='pc-badge '+cls;}
+      });
+    }
+    setStatus('Viewing '+brandEntry.name+(brandEntry.seg==='hotels'?' hotel':' car rental')+' brand data','ok');
+    return;
+  }
+
+  isTIH=false;
+  const tv=el('tihView');const av=el('airlineView');
+  if(tv)tv.style.display='none';if(av)av.style.display='block';
+  const tihBtn=el('tihBtn');if(tihBtn)tihBtn.classList.remove('active');
+
+  currentId=id;
+  const a=allAirlines().find(x=>x.id===id);if(!a)return;
+  const sn=el('selName');const se=el('selEmoji');
+  if(sn)sn.textContent=a.name;if(se)se.textContent=a.emoji;
+  const sBtn=el('selectorBtn');const dd=el('dropdown');
+  if(sBtn)sBtn.classList.remove('open');if(dd)dd.classList.remove('open');
+  const cs=el('clientStrip');if(cs)cs.style.display='flex';
+  const ce=el('cEmoji');const cn=el('cName');const cm=el('cMeta');
+  if(ce)ce.textContent=a.emoji;if(cn)cn.textContent=a.name;if(cm)cm.textContent=`IATA: ${a.code}  ·  ${a.region||''}  ·  Navigator Intelligence`;
+  const cp=el('cPillars');
+  if(cp){const colors=['#4fa3e8','#f0a840','#00d4c8'];cp.innerHTML=a.pillars.map((p,i)=>`<div class="pillar-chip"><div class="dot" style="background:${colors[i]}"></div>${p.name}</div>`).join('');}
+  const pt=el('pillarsTitle');const ps=el('pillarsSub');const pc=el('pillarsCode');
+  if(pt)pt.textContent=`${a.name} - Strategy Pillars`;if(ps)ps.textContent=`Audience reach · ${a.code}`;if(pc)pc.textContent=a.code;
+  a.pillars.forEach((p,i)=>{
+    const n=i+1;const mau=p.id?(S.pillars[p.id]||0):0;
+    const pn=el(`p${n}n`);const pid=el(`p${n}id`);const pm=el(`p${n}m`);const pd=el(`p${n}d`);const pb=el(`p${n}b`);
+    if(pn)pn.textContent=p.name;
+    if(pid)pid.textContent=p.id||'No audience ID - setup required';
+    if(pm)pm.textContent=p.id?fmt(mau):'—';
+    if(pd)pd.textContent=mau>1000?`~${Math.round(mau/30)}/day`:'';
+    const[lbl,cls]=pillarBadge(mau);
+    if(pb){pb.textContent=p.id?lbl:'Setup required';pb.className=`pc-badge ${p.id?cls:'badge-low'}`;}
+  });
+  // Pillar 4 — OTA Search Intent
+  const otaIds4 = OTA_INTENT_IDS[a.code]||{};
+  const otaMau4 = Object.values(otaIds4).reduce((sum,id)=>sum+(S.pillars[id]||0),0);
+  const p4m=el('p4m'),p4d=el('p4d'),p4b=el('p4b');
+  if(p4m)p4m.textContent=fmt(otaMau4);
+  if(p4d)p4d.textContent=otaMau4>1000?('~'+Math.round(otaMau4/30)+'/day'):'';
+  if(p4b){const[lbl4,cls4]=pillarBadge(otaMau4);p4b.textContent=lbl4;p4b.className='pc-badge '+cls4;}
+
+  setStatus('Viewing '+a.name+' - hit Refresh Dashboard for latest data','ok');
+  renderDD();renderMetrics();renderAirlineTrend();renderBrandTable(currentTab);renderHistory();
+}
+function renderMetrics(){
+  // Use all-provider totals from TIH data for accuracy
+  const segs=['flights','hotels','cars','cruises','activities'];
+  let anyData=false;
+  segs.forEach(k=>{
+    const mau=getSegMAU(k,'all');
+    const e=el('m-'+k);
+    if(e){
+      if(mau>0){e.textContent=fmt(mau);anyData=true;}
+      else{
+        // Fall back to trend data if TIH data not yet loaded
+        const trend=S.trend[currentId]||[];
+        const l=trend[trend.length-1];
+        if(l&&l[k]>0){e.textContent=fmt(l[k]);anyData=true;}
+      }
+    }
+  });
+}
+
+function renderAirlineTrend(){
+  const empty=el('trendEmpty');const canvas=el('trendChart');if(!canvas)return;
+  const trend=S.trend[currentId]||[];
+  if(!trend.length){if(empty)empty.style.display='flex';return;}
+  if(empty)empty.style.display='none';
+  const labels=trend.map(t=>t.month);
+  const ds=[
+    {label:'Flights',data:trend.map(t=>t.flights),borderColor:'#4fa3e8',backgroundColor:'#4fa3e808',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#4fa3e8'},
+    {label:'Hotels',data:trend.map(t=>t.hotels),borderColor:'#00d4c8',backgroundColor:'#00d4c808',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#00d4c8'},
+    {label:'Cars',data:trend.map(t=>t.cars),borderColor:'#f0a840',backgroundColor:'#f0a84008',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#f0a840'},
+    {label:'Cruises',data:trend.map(t=>t.cruises),borderColor:'#ff2d9b',backgroundColor:'#ff2d9b08',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#ff2d9b'},
+    {label:'Activities',data:trend.map(t=>t.activities),borderColor:'#7b2fff',backgroundColor:'#7b2fff08',tension:0.4,pointRadius:3,borderWidth:2,pointBackgroundColor:'#7b2fff'},
+  ];
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#454870',font:{family:'Inter',size:10},maxRotation:45},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.06)'}},y:{ticks:{color:'#454870',font:{family:'Inter',size:10},callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.06)'}}}};
+  if(trendChart){trendChart.data.labels=labels;trendChart.data.datasets=ds;trendChart.update();return;}
+  trendChart=new Chart(canvas,{type:'line',data:{labels,datasets:ds},options:opts});
+}
+
+function renderBrandTable(tab){
+  const el2=el('brand-content');if(!el2)return;
+  if(!Object.keys(S.brandData).length){el2.innerHTML='<div class="empty-state">No data yet - refresh the dashboard.</div>';return;}
+  const sorted=[...(BRAND_IDS[tab]||[])].map(b=>({...b,mau:S.brandData[b.id]||0})).sort((a,b)=>b.mau-a.mau);
+  el2.innerHTML=`<table class="data-table"><thead><tr><th>#</th><th>Brand</th><th>MAU</th><th>Daily</th><th>Volume</th></tr></thead><tbody>${sorted.map((b,i)=>{const[lbl,cls]=volBadge(b.mau);return`<tr><td style="color:var(--text-3)">${i===0?'<span style="color:var(--accent)">#1</span>':`#${i+1}`}</td><td style="font-weight:600">${b.name}</td><td>${fmt(b.mau)}</td><td style="color:var(--text-3)">${b.mau>1000?Math.round(b.mau/30):'—'}</td><td><span class="vol-badge ${cls}">${lbl}</span></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderHistory(){
+  const el2=el('snapHistory');if(!el2)return;
+  const snaps=S.snapshots[currentId]||[];
+  const sc=el('snapCount');if(sc)sc.textContent=snaps.length+' records';
+  if(!snaps.length){el2.innerHTML='<div class="empty-state">No snapshots for this airline yet.</div>';return;}
+  el2.innerHTML=snaps.slice(0,8).map(s=>`<div class="snap-row"><div class="snap-month">${s.month}</div><div class="snap-data"><span>✈ ${fmt(s.flights)}</span><span>🏨 ${fmt(s.hotels)}</span><span>🚗 ${fmt(s.cars)}</span><span>🚢 ${fmt(s.cruises)}</span><span>🎯 ${fmt(s.activities)}</span></div></div>`).join('');
+}
+
+function switchTab(tabEl,tab){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tabEl.classList.add('active');currentTab=tab;renderBrandTable(tab);}
+
+function drillSeg(seg){showTIH();selectSeg(seg);}
+
+// ── SNAPSHOT ──────────────────────────────────────────────────────────────
+// API Key management
+function getApiKey(){return localStorage.getItem('nav_anthropic_key')||'';}
+function saveApiKey(){
+  const key=(document.getElementById('apiKeyInput')||{}).value||'';
+  if(!key.startsWith('sk-ant-')&&!key.startsWith('sk-')){
+    const err=document.getElementById('apiKeyError');
+    if(err){err.textContent='Invalid key format — should start with sk-ant-';err.style.display='block';}
+    return;
+  }
+  localStorage.setItem('nav_anthropic_key',key);
+  const overlay=document.getElementById('apiKeyOverlay');
+  if(overlay)overlay.style.display='none';
+  setStatus('API key saved — ready to refresh dashboard','ok');
+  showTIH();
+}
+function checkApiKey(){
+  const key=getApiKey();
+  const overlay=document.getElementById('apiKeyOverlay');
+  if(!key||key.length<20){
+    if(overlay)overlay.style.display='flex';
+    return false;
+  }
+  if(overlay)overlay.style.display='none';
+  return true;
+}
+
+async function callMCP(ids){
+  const valid=ids.filter(id=>id&&id.length>5);
+  if(!valid.length)return{};
+  const apiKey=getApiKey();
+  if(!apiKey){checkApiKey();return{};}
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-beta':'interleaved-thinking-2025-05-14',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      mode:'cors',
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:2000,
+        system:'You have access to the Navigator MCP. Return ONLY a valid JSON object mapping audience_id strings to their mau_midpoint numbers. No markdown, no explanation.',
+        messages:[{role:'user',content:'Use the get_reach_estimate MCP tool to fetch reach for these audience IDs and return ONLY a JSON object like {"id": number}: '+valid.join(', ')}],
+        mcp_servers:[{type:'url',url:'https://audience-mcp-1068271501643.europe-west1.run.app/mcp',name:'audience-mcp'}]
+      })
+    });
+    if(r.status===401){
+      localStorage.removeItem('nav_anthropic_key');
+      checkApiKey();
+      setStatus('Invalid API key — please re-enter','err');
+      return{};
+    }
+    if(r.status===403){
+      setStatus('API key does not have browser access — see instructions below','err');
+      showBrowserAccessHelp();
+      return{};
+    }
+    if(!r.ok){
+      const errText = await r.text().catch(()=>'');
+      console.warn('API error:',r.status, errText);
+      setStatus('API error '+r.status+' — check console for details','err');
+      return{};
+    }
+    const d=await r.json();
+    if(!d||!d.content)return{};
+    const t=(d.content||[]).filter(b=>b&&b.type==='text').map(b=>b.text).join('');
+    if(!t)return{};
+    const c=t.replace(/```json|```/g,'').trim();
+    const s=c.indexOf('{');const e=c.lastIndexOf('}');
+    if(s===-1||e===-1)return{};
+    try{return JSON.parse(c.slice(s,e+1));}catch(e2){return{};}
+  }catch(e){
+    console.warn('API call failed:',e);
+    if(e.message&&e.message.includes('CORS')){
+      setStatus('CORS error — API key needs browser access enabled at console.anthropic.com','err');
+    } else {
+      setStatus('Connection failed — check your internet connection','err');
+    }
+    return{};
+  }
+}
+
+function showBrowserAccessHelp(){
+  const existing = document.getElementById('browserHelp');
+  if(existing) return;
+  const div = document.createElement('div');
+  div.id = 'browserHelp';
+  div.style.cssText = 'position:fixed;bottom:80px;right:20px;z-index:500;background:var(--bg2);border:1px solid var(--amber);border-radius:12px;padding:18px;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.5);';
+  const title = document.createElement('div');
+  title.style.cssText = 'font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--amber);margin-bottom:8px;';
+  title.textContent = '⚠️ Enable Browser Access for API Key';
+  const body = document.createElement('div');
+  body.style.cssText = 'font-size:12px;color:var(--text-2);line-height:1.6;margin-bottom:12px;';
+  body.innerHTML = '1. Go to <strong>console.anthropic.com</strong><br>2. Click <strong>API Keys</strong><br>3. Find your key → click <strong>Edit</strong><br>4. Enable <strong>"Allow browser access"</strong><br>5. Save and try again';
+  const btn = document.createElement('button');
+  btn.style.cssText = 'width:100%;padding:8px;border:none;background:var(--accent);border-radius:7px;color:#06070f;font-weight:700;cursor:pointer;font-size:12px;';
+  btn.textContent = 'Got it';
+  btn.onclick = function(){ div.remove(); };
+  div.appendChild(title);
+  div.appendChild(body);
+  div.appendChild(btn);
+  document.body.appendChild(div);
+}
+
+
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function openModal(){const m=el('modalOverlay');if(m)m.classList.add('open');}
+function closeModal(){const m=el('modalOverlay');if(m)m.classList.remove('open');}
+function addAirline(){
+  const name=(el('mName')||{}).value?.trim();const code=((el('mCode')||{}).value?.trim()||'').toUpperCase();
+  if(!name||!code){alert('Name and IATA code required');return;}
+  const a={id:code,name,code,emoji:(el('mEmoji')||{}).value?.trim()||'✈',region:(el('mRegion')||{}).value?.trim()||'Custom',
+    pillars:[{id:(el('mP1')||{}).value?.trim()||'',name:'Retention'},{id:(el('mP2')||{}).value?.trim()||'',name:'Conquesting'},{id:(el('mP3')||{}).value?.trim()||'',name:'Active Searchers'}]};
+  if(!S.custom)S.custom=[];
+  S.custom=S.custom.filter(x=>x.id!==code);S.custom.push(a);
+  save();closeModal();renderDD();selectAirline(code);
+  ['mName','mCode','mEmoji','mRegion','mP1','mP2','mP3'].forEach(id=>{const e=el(id);if(e)e.value='';});
+}
+
+// ── EXPORT ───────────────────────────────────────────────────────────────
+
+
+// ── AUTO-EXPORT - last day of month check ─────────────────────────────────
+function checkAutoExport() {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isLastDayOfMonth = tomorrow.getMonth() !== now.getMonth();
+  const lastAutoExport = localStorage.getItem('nav_last_auto_export');
+  const thisMonth = now.toISOString().slice(0,7); // YYYY-MM
+
+  if(isLastDayOfMonth && lastAutoExport !== thisMonth) {
+    // Show auto-export prompt instead of silently exporting
+    showAutoExportPrompt(thisMonth);
+  }
+}
+
+function showAutoExportPrompt(thisMonth) {
+  const existing = el('autoExportBanner');
+  if(existing) return;
+  const banner = document.createElement('div');
+  banner.id = 'autoExportBanner';
+  banner.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:500;background:var(--bg2);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;max-width:340px;box-shadow:0 8px 32px rgba(0,0,0,0.5);';
+  const title = document.createElement('div');
+  title.style.cssText = 'font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;';
+  title.textContent = 'End of Month Auto-Export';
+  const desc = document.createElement('div');
+  desc.style.cssText = 'font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.5;';
+  desc.textContent = 'Last day of the month - export your snapshot data to preserve trend history.';
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;gap:8px;';
+  const exportBtn = document.createElement('button');
+  exportBtn.style.cssText = 'flex:2;padding:8px;border:none;background:var(--accent);border-radius:7px;color:#06070f;font-family:var(--font-head);font-size:12px;font-weight:700;cursor:pointer;';
+  exportBtn.textContent = 'Export Now';
+  exportBtn.onclick = function(){ autoExportNow(thisMonth); };
+  const laterBtn = document.createElement('button');
+  laterBtn.style.cssText = 'flex:1;padding:8px;border:1px solid var(--border-bright);background:transparent;border-radius:7px;color:var(--text-3);font-size:12px;cursor:pointer;';
+  laterBtn.textContent = 'Later';
+  laterBtn.onclick = function(){ dismissAutoExport(thisMonth); };
+  btns.appendChild(exportBtn);
+  btns.appendChild(laterBtn);
+  banner.appendChild(title);
+  banner.appendChild(desc);
+  banner.appendChild(btns);
+  document.body.appendChild(banner);
+}
+
+function autoExportNow(thisMonth) {
+  localStorage.setItem('nav_last_auto_export', thisMonth);
+  const b = el('autoExportBanner');if(b)b.remove();
+  if(typeof exportData === 'function') exportData();
+}
+
+function dismissAutoExport(thisMonth) {
+  localStorage.setItem('nav_last_auto_export', thisMonth);
+  const b = el('autoExportBanner');if(b)b.remove();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+load();
+renderGeoDD();
+renderDD();
+if(checkApiKey()){
+  showTIH();
+} else {
+  // Show API key modal - showTIH called after key saved
+  setStatus('Enter your Anthropic API key to connect to Navigator platform','');
+}
+// Check auto-export after a short delay
+setTimeout(checkAutoExport, 2000);
+// Schedule auto-refresh at 10am EST daily
+scheduleAutoRefresh();
+
+function scheduleAutoRefresh() {
+  // Auto-refresh every Sunday at 10am EST
+  function msUntilSunday10amEST() {
+    const now = new Date();
+    const estOffset = -5 * 60; // EST = UTC-5
+    const nowEST = new Date(now.getTime() + (now.getTimezoneOffset() + estOffset) * 60000);
+    const target = new Date(nowEST);
+    // Find next Sunday
+    const daysUntilSunday = (7 - nowEST.getDay()) % 7;
+    target.setDate(target.getDate() + (daysUntilSunday === 0 ? 7 : daysUntilSunday));
+    target.setHours(10, 0, 0, 0);
+    // If it's Sunday and before 10am, run today
+    if(nowEST.getDay() === 0 && nowEST.getHours() < 10) {
+      target.setDate(target.getDate() - 7);
+    }
+    return target - nowEST;
+  }
+
+  function autoRefresh() {
+    const lastRefresh = localStorage.getItem('nav_last_weekly_refresh');
+    const now = new Date();
+    const estOffset = -5 * 60;
+    const nowEST = new Date(now.getTime() + (now.getTimezoneOffset() + estOffset) * 60000);
+    const thisWeek = getWeekKey(nowEST);
+
+    if(lastRefresh === thisWeek) {
+      console.log('Weekly auto-refresh already ran this week - next Sunday 10am EST');
+      setTimeout(autoRefresh, msUntilSunday10amEST());
+      return;
+    }
+
+    console.log('Running weekly Sunday 10am EST auto-refresh...');
+    localStorage.setItem('nav_last_weekly_refresh', thisWeek);
+    if(typeof runSnapshot === 'function') runSnapshot(); else console.warn('runSnapshot not available yet');
+    // Schedule next Sunday
+    setTimeout(autoRefresh, 7 * 24 * 60 * 60 * 1000);
+  }
+
+  function getWeekKey(date) {
+    // Returns YYYY-Www string for the current week
+    const d = new Date(date);
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+    const week1 = new Date(d.getFullYear(), 0, 4);
+    return d.getFullYear() + '-W' + String(1 + Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7)).padStart(2,'0');
+  }
+
+  const ms = msUntilSunday10amEST();
+  const days = Math.floor(ms / 86400000);
+  const hrs = Math.floor((ms % 86400000) / 3600000);
+  const mins = Math.floor((ms % 3600000) / 60000);
+  console.log('Next auto-refresh (Sunday 10am EST) in: ' + days + 'd ' + hrs + 'h ' + mins + 'm');
+  setStatus('Travel Intelligence Hub - next auto-refresh: Sunday 10am EST', 'ok');
+  setTimeout(autoRefresh, ms);
+}
+
+}</script>
+
+<!-- INFO TOOLTIP OVERLAY -->
+<div class="info-tooltip-overlay" id="infoOverlay" onclick="if(event.target===this)closeInfo()">
+  <div class="info-tooltip-box">
+    <button class="info-tooltip-close" onclick="closeInfo()">✕ Close</button>
+    <div class="info-tooltip-tag" id="infoTag">Data Definition</div>
+    <div class="info-tooltip-title" id="infoTitle">About this data</div>
+    <div class="info-tooltip-body" id="infoBody"></div>
+  </div>
+</div>
+
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="apiKeyOverlay" style="display:flex;">
+  <div class="modal" style="max-width:520px;">
+    <h2>🔑 Connect to Navigator Platform</h2>
+    <p>Enter your Anthropic API key to connect the dashboard to Navigator's live audience data. Your key is stored locally in your browser and never sent anywhere except Anthropic's API.</p>
+    <label>Anthropic API Key</label>
+    <input id="apiKeyInput" type="password" placeholder="sk-ant-..." style="font-family:monospace;letter-spacing:0.05em;">
+    <div style="font-size:11px;color:var(--text-3);margin-bottom:14px;line-height:1.6;">
+      Get your API key at <strong style="color:var(--accent)">console.anthropic.com</strong> → API Keys → Create Key.<br>
+      Requires access to Claude claude-sonnet-4-20250514 model.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-add" onclick="saveApiKey()" style="flex:1;">Connect Dashboard →</button>
+    </div>
+    <div id="apiKeyError" style="color:#f05050;font-size:11px;margin-top:8px;display:none;"></div>
+  </div>
+</div>
+</body>
+</html>
